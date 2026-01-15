@@ -10,6 +10,7 @@ Features:
 - Side-by-side comparison view
 - Per-field confidence highlighting
 - JSON export functionality
+- **NEW: Agentic extraction with parallel agents and chain-of-thought**
 """
 
 import json
@@ -28,6 +29,13 @@ from utils import (
     format_confidence_badge,
     export_to_json,
 )
+
+# Try to import agentic components (optional)
+try:
+    from agents import ExtractionOrchestrator
+    AGENTIC_AVAILABLE = True
+except ImportError:
+    AGENTIC_AVAILABLE = False
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -101,6 +109,25 @@ def render_sidebar():
     
     st.sidebar.divider()
     
+    # Extraction mode
+    st.sidebar.subheader("Extraction Mode")
+    
+    if AGENTIC_AVAILABLE:
+        extraction_mode = st.sidebar.radio(
+            "Select Mode",
+            options=["pipeline", "agentic"],
+            format_func=lambda x: {
+                "pipeline": "📊 Pipeline (Classic)",
+                "agentic": "🤖 Agentic (Parallel + COT)",
+            }[x],
+            help="Agentic mode uses parallel agents with chain-of-thought reasoning",
+        )
+    else:
+        extraction_mode = "pipeline"
+        st.sidebar.info("🔒 Agentic mode requires LangChain")
+    
+    st.sidebar.divider()
+    
     # Processing options
     st.sidebar.subheader("Processing Options")
     
@@ -141,6 +168,7 @@ def render_sidebar():
         "use_cache": use_cache,
         "resolve_chains": resolve_chains,
         "calculate_confidence": calculate_confidence,
+        "extraction_mode": extraction_mode,
     }
 
 

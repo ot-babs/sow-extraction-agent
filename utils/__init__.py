@@ -16,6 +16,7 @@ from utils.formatters import (
     format_currency,
     format_percentage,
     format_date,
+    format_confidence_badge,
     format_extraction_for_display,
     export_to_json,
 )
@@ -27,6 +28,7 @@ __all__ = [
     "format_currency",
     "format_percentage",
     "format_date",
+    "format_confidence_badge",
     "format_extraction_for_display",
     "export_to_json",
 ]

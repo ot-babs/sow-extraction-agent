@@ -1,0 +1,8 @@
+.cache
+config/__pycache__
+extractor/__pycache__
+models/__pycache__
+services/__pycache__
+tests/__pycache__
+utils/__pycache__
+.env

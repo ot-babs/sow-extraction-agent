@@ -21,6 +21,7 @@ from models.sow_types import (
     InsurancePayout,
     SOWType,
     get_sow_model,
+    get_required_fields,
 )
 from models.output_schema import (
     AccountHolder,
@@ -29,6 +30,8 @@ from models.output_schema import (
     SourceOfWealth,
     Summary,
     ExtractionOutput,
+    Complexity,
+    AccountHolderType,
 )
 from models.confidence import (
     ConfidenceLevel,
@@ -50,6 +53,7 @@ __all__ = [
     "LotteryWinnings",
     "InsurancePayout",
     "SOWType",
+    "get_required_fields",
     "get_sow_model",
     # Output Schema
     "AccountHolder",
@@ -58,6 +62,8 @@ __all__ = [
     "SourceOfWealth",
     "Summary",
     "ExtractionOutput",
+    "Complexity",
+    "AccountHolderType",
     # Confidence
     "ConfidenceLevel",
     "FieldConfidence",
