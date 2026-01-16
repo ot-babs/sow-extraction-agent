@@ -63,9 +63,8 @@ Define all LLM prompt templates for GPT-4.1 extraction with consistent formattin
 
 - [ ] `SYSTEM_PROMPT` defines the AI's role and rules
 - [ ] `EXTRACTION_PROMPT` for main SOW extraction
-- [ ] `FIELD_EXTRACTION_PROMPT` for targeted field extraction
-- [ ] `CHAIN_RESOLUTION_PROMPT` for inheritance/gift chains
-- [ ] `CONFIDENCE_PROMPT` for confidence scoring
+- [ ] `get_field_requirements_text()` for KB field formatting
+- [ ] `get_all_field_requirements_text()` for all SOW types
 - [ ] Helper functions for prompt generation
 - [ ] Field descriptions for all SOW types
 - [ ] Clear JSON output format specifications
@@ -101,10 +100,9 @@ For complex cases (inheritance, gifts):
 | Template | Purpose | Used By |
 |----------|---------|---------|
 | `SYSTEM_PROMPT` | Sets AI role and global rules | All extractions |
-| `EXTRACTION_PROMPT` | Main extraction from narrative | `sow_extractor.py` |
-| `FIELD_EXTRACTION_PROMPT` | Extract single field | `field_extractor.py` |
-| `CHAIN_RESOLUTION_PROMPT` | Trace inheritance/gift chains | `chain_resolver.py` |
-| `CONFIDENCE_PROMPT` | Score extraction confidence | `field_extractor.py` |
+| `EXTRACTION_PROMPT` | Main extraction from narrative | `reasoning_agent.py` |
+| `get_field_requirements_text()` | Format field requirements from KB | `reasoning_agent.py` |
+| `get_all_field_requirements_text()` | All SOW types for context | `reasoning_agent.py` |
 
 ---
 

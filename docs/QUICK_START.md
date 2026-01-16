@@ -2,14 +2,18 @@
 
 ## Project Overview
 
-The **SOW Extraction Agent** is an AI-powered Streamlit application that extracts structured Source of Wealth (SOW) information from client narratives (.docx files) using GPT-4.1, with features including:
+The **SOW Extraction Agent** is an AI-powered Streamlit application that extracts structured Source of Wealth (SOW) information from client narratives (.docx files) using a **Knowledge-Base Driven Reasoning Agent** with GPT-4.1.
 
-- **Per-field confidence scoring** (high/medium/low)
-- **Source chain tracing** for inheritance and gifts
-- **Batch processing** with progress tracking
-- **LLM response caching** for cost optimization
-- **Side-by-side comparison** view
-- **JSON export** functionality
+### Key Features
+
+- **Knowledge-Base Driven** - All SOW types and field requirements loaded from JSON
+- **Reasoning Agent** - Chain-of-thought extraction with step-by-step reasoning
+- **Batch Processing** - Upload and process multiple documents
+- **Live Progress** - Spinner shows agent reasoning steps in real-time
+- **Side-by-Side View** - Document preview LEFT, results table RIGHT
+- **LLM Response Caching** - File-based caching reduces API costs
+- **JSON Export** - Download structured extraction results
+- **Professional UI** - Material Icons, clean design
 
 ## Project Structure
 
@@ -18,375 +22,244 @@ wealth-agent/
 ├── app.py                      # Streamlit UI entry point
 ├── requirements.txt            # Python dependencies
 ├── .env.example                # Environment variable template
-├── README.md                   # Main documentation
+├── SOLUTION_README.md          # Solution documentation
+│
+├── agents/                     # Agentic extraction system
+│   ├── reasoning_agent.py     # SOWReasoningAgent (main)
+│   ├── orchestrator.py        # Legacy orchestrator
+│   ├── base_agent.py          # Base agent class
+│   └── AGENTS.md              # Agent documentation
+│
+├── models/                     # Pydantic data models
+│   ├── kb_models.py           # KB-driven dynamic models
+│   ├── sow_types.py           # SOW type definitions
+│   ├── output_schema.py       # Output schema
+│   ├── confidence.py          # Confidence models
+│   └── MODELS.md              # Model documentation
+│
 ├── config/                     # Configuration & prompts
 │   ├── settings.py            # Pydantic settings
 │   ├── prompts.py             # GPT-4.1 prompts
 │   └── CONFIG.md              # Configuration docs
-├── extractor/                  # Core extraction logic
+│
+├── extractor/                  # Document parsing
 │   ├── document_parser.py     # .docx parsing
-│   ├── sow_extractor.py       # Main orchestrator
-│   ├── field_extractor.py     # Confidence scoring
-│   ├── chain_resolver.py      # Chain tracing
 │   └── EXTRACTOR.md           # Extractor docs
-├── models/                     # Pydantic data models
-│   ├── sow_types.py           # 11 SOW type models
-│   ├── output_schema.py       # Output schema
-│   ├── confidence.py          # Confidence models
-│   └── MODELS.md              # Model docs
+│
 ├── services/                   # External integrations
 │   ├── llm_client.py          # OpenAI GPT-4.1 client
 │   ├── cache_service.py       # LLM caching
 │   └── SERVICES.md            # Service docs
+│
 ├── utils/                      # Helper utilities
 │   ├── validators.py          # Input validation
 │   ├── formatters.py          # Output formatting
+│   ├── knowledge_base_validator.py
 │   └── UTILS.md               # Utility docs
-├── tests/                      # Comprehensive test suite
+│
+├── tests/                      # Test suite (68 tests)
 │   ├── conftest.py            # Pytest fixtures
+│   ├── test_reasoning_agent.py # 26 agent tests
+│   ├── test_knowledge_base.py # KB tests
 │   ├── test_document_parser.py
-│   ├── test_sow_extractor.py
-│   ├── test_field_extractor.py
-│   ├── test_chain_resolver.py
-│   ├── test_llm_client.py
 │   ├── test_models.py
 │   └── TESTS.md               # Testing docs
+│
 ├── docs/                       # Architecture documentation
-│   ├── ARCHITECTURE.md        # System architecture
-│   ├── architecture.excalidraw # Main diagram
-│   └── component_diagrams/    # Component-level diagrams
-├── knowledge_base/             # SOW requirements reference
-│   ├── sow_requirements.json
+│   ├── ARCHITECTURE.md        # System architecture (Mermaid)
+│   ├── KNOWLEDGE_BASE_INTEGRATION.md
+│   ├── architecture.excalidraw
+│   └── component_diagrams/
+│
+├── knowledge_base/             # Source of truth
+│   ├── sow_requirements.json  # 11 SOW type definitions
 │   └── sow_requirements_reference.md
-├── training_data/              # Training cases (case_01 - case_10)
+│
+├── training_data/              # 10 training cases
 │   └── case_*/
 │       ├── input_narrative.docx
 │       └── expected_output.json
-├── holdout_data/               # Holdout test cases (case_11 - case_15)
-│   └── case_*/
-│       ├── input_narrative.docx
-│       └── expected_output.json
-└── outputs/                    # Generated extraction outputs
+│
+└── holdout_data/               # 5 holdout cases
+    └── case_*/
+        └── expected_output.json
 ```
 
 ## Quick Start
 
-### 1. Clone and Setup
+### 1. Setup Environment
 
 ```bash
 # Navigate to project directory
-cd /path/to/wealth-agent
+cd wealth-agent
 
 # Create virtual environment
-python -m venv venv
-
-# Activate virtual environment
-# On macOS/Linux:
-source venv/bin/activate
-# On Windows:
-# venv\Scripts\activate
+python -m venv .venv
+source .venv/bin/activate  # macOS/Linux
+# .venv\Scripts\activate   # Windows
 
 # Install dependencies
 pip install -r requirements.txt
 ```
 
-### 2. Configure Environment
+### 2. Configure API Key
 
 ```bash
 # Copy environment template
 cp .env.example .env
 
-# Edit .env with your API key
-nano .env  # or use your preferred editor
+# Edit .env and add your OpenAI API key
+OPENAI_API_KEY=sk-your-key-here
 ```
 
-**Required settings in .env:**
-```bash
-OPENAI_API_KEY=sk-your-actual-api-key-here
-```
-
-### 3. Run the Application
+### 3. Run Application
 
 ```bash
 streamlit run app.py
 ```
 
-The application will open in your browser at `http://localhost:8501`
+Open http://localhost:8501 in your browser.
 
-## Running Tests
+### 4. Run Tests
 
-### Install Test Dependencies (already in requirements.txt)
 ```bash
-pip install pytest pytest-cov pytest-mock
-```
+# All 68 tests
+pytest -v
 
-### Run All Tests
-```bash
-pytest
-```
+# Just agent tests
+pytest tests/test_reasoning_agent.py -v
 
-### Run with Coverage
-```bash
+# With coverage
 pytest --cov=. --cov-report=html
-open htmlcov/index.html  # View coverage report
 ```
 
-### Run Specific Test Categories
-```bash
-# Unit tests only
-pytest -m unit
-
-# Integration tests only
-pytest -m integration
-
-# Skip slow tests
-pytest -m "not slow"
-
-# Specific test file
-pytest tests/test_sow_extractor.py
-
-# Specific test
-pytest tests/test_sow_extractor.py::TestSOWExtractor::test_extract_returns_extraction_output -v
-```
-
-## Using the Application
+## Usage
 
 ### Single File Extraction
 
-1. Click **"Browse files"** in the sidebar
-2. Select a `.docx` file containing SOW narrative
-3. Click **"Extract SOW Information"**
-4. View results with confidence scoring
-5. Export to JSON if needed
+1. Upload a `.docx` file containing a SOW narrative
+2. Click "Extract All"
+3. Watch the agent reasoning steps in the spinner
+4. Review results in the side-by-side view
+5. Export as JSON
 
 ### Batch Processing
 
-1. Switch to **"Batch Processing"** tab
-2. Upload multiple `.docx` files
-3. Click **"Process All Files"**
-4. Monitor progress bar
-5. Review individual results
-6. Export batch results
-
-### Side-by-Side Comparison
-
-1. After extraction, click **"Show Side-by-Side View"**
-2. View original narrative alongside extracted JSON
-3. Verify completeness and accuracy
-
-## Testing Against Training Cases
-
-The project includes 15 test cases (10 training + 5 holdout):
-
-### Training Cases (case_01 - case_10)
-
-| Case | Complexity | Description |
-|------|-----------|-------------|
-| case_01 | Simple | Employment only |
-| case_02 | Simple | Property sale |
-| case_03 | Medium | Employment + property |
-| case_04 | Medium | Inheritance (partial) |
-| case_05 | Medium | Business income + dividends |
-| case_06 | Medium | Multi-generational gift |
-| case_07 | Complex | Multiple sources (HNW) |
-| case_08 | Complex | Joint account |
-| case_09 | Complex | Nested inheritance |
-| case_10 | Complex | International complexity |
-
-### Holdout Cases (case_11 - case_15)
-
-| Case | Type | Description |
-|------|------|-------------|
-| case_11 | Edge | Vague narrative |
-| case_12 | Edge | Divorce chain |
-| case_13 | Edge | Lottery + gift |
-| case_14 | Edge | Insurance + inheritance |
-| case_15 | Edge | Business earnout |
-
-### Run Test Against Specific Case
-
-```bash
-# Test case_01
-pytest tests/test_sow_extractor.py::TestSOWExtractorWithTrainingData::test_case_01_employment_extraction -v
-
-# Test all cases
-pytest tests/test_sow_extractor.py::TestSOWExtractorWithTrainingData -v
-```
-
-## Key Features Explained
-
-### 1. Confidence Scoring
-
-Each extracted field receives a confidence score:
-
-- **High (0.8-1.0):** Information explicitly stated
-- **Medium (0.5-0.79):** Information implied or partial
-- **Low (0.0-0.49):** Information vague or uncertain
-
-**Example:**
-```python
-{
-  "employer_name": "TechCorp",
-  "field_confidences": {
-    "employer_name": {
-      "confidence_score": 0.95,
-      "confidence_level": "high",
-      "reasoning": "Explicitly stated in text"
-    }
-  }
-}
-```
-
-### 2. Chain Resolution
-
-Traces inheritance and gift chains to ultimate source:
-
-**Example:**
-```
-Client inherited from Father
-  ↓
-Father inherited from Grandfather
-  ↓
-Grandfather earned via Business Sale
-  ↓
-Ultimate Source: Sale of Business
-```
-
-### 3. LLM Caching
-
-Responses are cached to reduce costs:
-
-- Cache location: `.cache/llm_responses/`
-- Cache key: Hash of prompt + model + temperature
-- TTL: 24 hours (configurable)
-- Saves ~80% on API costs for repeated queries
-
-### 4. Completeness Scoring
-
-Overall completeness calculated as:
-```
-completeness_score = (fields_present / required_fields_total) * confidence_adjustment
-```
-
-## Configuration Options
-
-### Settings in .env
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `OPENAI_API_KEY` | *required* | OpenAI API key |
-| `OPENAI_MODEL` | `gpt-4.1` | Model for extraction |
-| `OPENAI_TEMPERATURE` | `0.1` | Response temperature |
-| `CACHE_ENABLED` | `true` | Enable caching |
-| `CACHE_TTL_HOURS` | `24` | Cache expiration |
-| `LOG_LEVEL` | `INFO` | Logging level |
-
-See [.env.example](.env.example) for full list.
+1. Upload multiple `.docx` files at once
+2. Click "Extract All" to process all files
+3. Navigate results using tabs (one per file)
+4. Each file has its own document preview and results table
 
 ## Architecture Overview
 
 ```
-User Upload (.docx)
-    ↓
-DocumentParser (extract text)
-    ↓
-LLMClient (GPT-4.1 extraction) ← Cache Service
-    ↓
-FieldExtractor (confidence scoring)
-    ↓
-ChainResolver (trace inheritance/gifts)
-    ↓
-Output (JSON with confidence)
+┌─────────────────────────────────────────────────────────────────┐
+│                        Streamlit UI                             │
+│  Upload → Document Preview │ Results Table → JSON Export        │
+└─────────────────────────────────────────────────────────────────┘
+                               │
+                               ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    SOWReasoningAgent                            │
+│  • Loads field requirements from Knowledge Base                 │
+│  • Identifies sources via LLM                                   │
+│  • Extracts fields per source using KB schema                   │
+│  • Validates and calculates completeness                        │
+│  • Generates follow-up questions for missing fields             │
+└─────────────────────────────────────────────────────────────────┘
+                               │
+          ┌────────────────────┼────────────────────┐
+          ▼                    ▼                    ▼
+┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐
+│  KnowledgeBase   │ │    LLM Client    │ │  Cache Service   │
+│  (JSON source    │ │  (GPT-4.1 API)   │ │  (File-based)    │
+│   of truth)      │ │                  │ │                  │
+└──────────────────┘ └──────────────────┘ └──────────────────┘
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for detailed architecture.
+## Key Components
 
-## Documentation Map
+### SOWReasoningAgent
 
-| Document | Purpose |
-|----------|---------|
-| [README.md](README.md) | Main project documentation |
-| [QUICK_START.md](docs/QUICK_START.md) | This guide |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System architecture |
-| [config/CONFIG.md](config/CONFIG.md) | Configuration details |
-| [extractor/EXTRACTOR.md](extractor/EXTRACTOR.md) | Extraction logic |
-| [models/MODELS.md](models/MODELS.md) | Data models |
-| [services/SERVICES.md](services/SERVICES.md) | Service layer |
-| [utils/UTILS.md](utils/UTILS.md) | Utilities |
-| [tests/TESTS.md](tests/TESTS.md) | Testing guide |
+The main extraction engine that uses chain-of-thought reasoning:
 
-## Common Tasks
+```python
+from agents import get_reasoning_agent
 
-### Add a New SOW Type
+agent = get_reasoning_agent()
+result = agent.extract(
+    narrative="John is a software engineer at Google...",
+    case_id="CASE_001",
+    on_step=lambda step: print(step)  # Live progress callback
+)
 
-1. Update `knowledge_base/sow_requirements.json`
-2. Create model in `models/sow_types.py`
-3. Update `SOWType` enum
-4. Add test case to `training_data/`
-5. Write tests in `tests/test_models.py`
+# Access results
+print(result.sources)  # List of ExtractedSource
+print(result.calculate_summary())  # Completeness stats
+```
 
-### Modify Extraction Prompt
+### KnowledgeBase
 
-1. Edit `config/prompts.py`
-2. Update relevant prompt template
-3. Test with training cases
-4. Update `config/CONFIG.md` if needed
+Dynamic model generation from JSON:
 
-### Add New Test Case
+```python
+from models import get_kb
 
-1. Create directory: `training_data/case_XX_description/`
-2. Add `input_narrative.docx`
-3. Create `expected_output.json`
-4. Add fixture to `tests/conftest.py`
-5. Write test in relevant test file
+kb = get_kb()
+
+# Get all SOW types
+types = kb.get_all_sow_types()  # ['employment_income', 'business_income', ...]
+
+# Get required fields for a type
+fields = kb.get_required_fields('employment_income')
+
+# Create Pydantic model dynamically
+Model = kb.create_model('employment_income')
+```
+
+## Environment Variables
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `OPENAI_API_KEY` | Yes | - | OpenAI API key |
+| `LLM_MODEL` | No | `gpt-4.1` | Model to use |
+| `LLM_TEMPERATURE` | No | `0.0` | Temperature (0 = deterministic) |
+| `CACHE_ENABLED` | No | `true` | Enable response caching |
+| `CACHE_TTL_HOURS` | No | `24` | Cache expiration |
+| `LOG_LEVEL` | No | `INFO` | Logging verbosity |
 
 ## Troubleshooting
 
-### Common Issues
-
-**"OpenAI API key is required"**
-- Ensure `.env` file exists with `OPENAI_API_KEY` set
-- Check API key is valid
-
-**"No module named 'config'"**
-- Ensure you're in project root directory
-- Activate virtual environment
-
-**Tests failing on import**
+### API Key Issues
 ```bash
-# Add project to PYTHONPATH
-export PYTHONPATH="${PYTHONPATH}:${PWD}"
-pytest
+# Verify key is set
+echo $OPENAI_API_KEY
+
+# Check .env file exists
+cat .env
 ```
 
-**Streamlit port already in use**
+### Import Errors
 ```bash
-# Use different port
-streamlit run app.py --server.port 8502
+# Ensure virtual environment is active
+source .venv/bin/activate
+
+# Reinstall dependencies
+pip install -r requirements.txt
 ```
 
-## Performance Tips
+### Test Failures
+```bash
+# Run with verbose output
+pytest -v --tb=long
 
-1. **Enable caching:** Set `CACHE_ENABLED=true` (default)
-2. **Batch processing:** Process multiple files at once
-3. **Temperature:** Keep low (0.1) for consistency
-4. **Max tokens:** Adjust based on narrative length
+# Run specific test
+pytest tests/test_reasoning_agent.py::TestKnowledgeBase -v
+```
 
-## Next Steps
+## Related Documentation
 
-- [ ] Run all tests: `pytest`
-- [ ] Try single file extraction with case_01
-- [ ] Test batch processing with multiple cases
-- [ ] Review architecture documentation
-- [ ] Explore Excalidraw diagrams
-
-## Support and Resources
-
-- **Documentation:** See `docs/` directory
-- **Issues:** Check test output for specific errors
-- **Architecture:** Review `docs/ARCHITECTURE.md`
-- **API Reference:** OpenAI GPT-4.1 documentation
-
----
-
-**Ready to start?** Run `streamlit run app.py` and upload your first .docx file!
+- [SOLUTION_README.md](../SOLUTION_README.md) - Complete solution documentation
+- [ARCHITECTURE.md](ARCHITECTURE.md) - System architecture with Mermaid diagrams
+- [agents/AGENTS.md](../agents/AGENTS.md) - Agent implementation details
+- [models/MODELS.md](../models/MODELS.md) - Data model documentation

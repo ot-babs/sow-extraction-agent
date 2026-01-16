@@ -51,17 +51,12 @@ result = validator.validate_extraction(extraction_output)
 
 ### 3. **UI Integration** (`app.py`)
 
-Both extraction modes now show knowledge base validation:
+The extraction UI shows knowledge base validation:
 
-**Pipeline Mode:**
-- Warning expander for missing required fields
-- Success badge when all fields validated
-- Detailed missing field breakdown with examples
-
-**Agentic Mode:**
 - Field coverage panel for each source
 - Color-coded coverage indicators (complete, partial, incomplete)
 - Per-field missing field alerts
+- Detailed missing field breakdown with examples
 
 ### 4. **Test Suite** (`tests/test_knowledge_base.py`)
 
