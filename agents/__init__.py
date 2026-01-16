@@ -2,16 +2,24 @@
 Agents Package - LangChain-based agentic extraction system.
 
 This package provides an agentic architecture for SOW extraction:
-- ExtractionOrchestrator: Main agent that coordinates extraction
-- SOW Type Agents: Specialized agents for each SOW type (run in parallel)
-- Tools: Chain resolver, follow-up questions, re-extraction
+- SOWReasoningAgent: Knowledge Base driven reasoning agent (PREFERRED)
+- ExtractionOrchestrator: Legacy parallel agent coordinator
+- SOW Type Agents: Specialized agents for each SOW type
 
-Architecture:
-    Narrative → Orchestrator → [Parallel SOW Agents] → Aggregator → Output
-                    ↓
-              Tools (chain_resolver, follow_up, re_extract)
+Architecture (New - KB-Driven):
+    Narrative → SOWReasoningAgent → KB Validation → Output
+                      ↓
+              Knowledge Base (sow_requirements.json)
 """
 
+# New KB-driven reasoning agent (PREFERRED)
+from agents.reasoning_agent import (
+    SOWReasoningAgent,
+    get_reasoning_agent,
+    extract_sow,
+)
+
+# Legacy orchestrator (for backward compatibility)
 from agents.orchestrator import ExtractionOrchestrator
 from agents.base_agent import BaseSOWAgent, ExtractionResult
 from agents.state import ExtractionState, AgentState, SourceExtractionState
@@ -38,7 +46,11 @@ from agents.tools import (
 )
 
 __all__ = [
-    # Orchestrator
+    # KB-Driven Reasoning Agent (PREFERRED)
+    "SOWReasoningAgent",
+    "get_reasoning_agent",
+    "extract_sow",
+    # Legacy Orchestrator
     "ExtractionOrchestrator",
     # Base classes
     "BaseSOWAgent",
