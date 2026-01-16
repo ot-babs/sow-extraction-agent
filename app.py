@@ -113,6 +113,12 @@ st.markdown("""
 
 def init_session_state():
     """Initialize session state variables."""
+    # Batch upload support - stores list of uploaded files
+    if "uploaded_files" not in st.session_state:
+        st.session_state.uploaded_files = []  # List of {name, bytes, narrative, result}
+    if "active_file_index" not in st.session_state:
+        st.session_state.active_file_index = 0
+    # Legacy single-file support
     if "extraction_result" not in st.session_state:
         st.session_state.extraction_result = None
     if "narrative_text" not in st.session_state:
@@ -138,61 +144,74 @@ def render_header():
 
 
 def render_upload_section() -> Optional[str]:
-    """Render the file upload section and return the narrative text."""
-    st.markdown("### 📤 Upload Document")
+    """Render the file upload section with batch support."""
+    st.markdown("### 📤 Upload Documents")
     
-    uploaded_file = st.file_uploader(
-        "Upload SOW Narrative (.docx)",
+    uploaded_files = st.file_uploader(
+        "Upload SOW Narratives (.docx)",
         type=["docx"],
-        help="Upload a Word document containing the Source of Wealth narrative",
+        accept_multiple_files=True,
+        help="Upload one or more Word documents containing Source of Wealth narratives",
         label_visibility="collapsed",
     )
     
-    if uploaded_file:
+    if uploaded_files:
         parser = DocumentParser()
-        try:
-            file_bytes = uploaded_file.getvalue()
-            narrative = parser.parse_from_bytes(file_bytes)
-            st.session_state.narrative_text = narrative
-            st.session_state.document_bytes = file_bytes  # Store for HTML rendering
+        
+        # Process each uploaded file
+        files_data = []
+        for uploaded_file in uploaded_files:
+            try:
+                file_bytes = uploaded_file.getvalue()
+                narrative = parser.parse_from_bytes(file_bytes)
+                files_data.append({
+                    "name": uploaded_file.name,
+                    "bytes": file_bytes,
+                    "narrative": narrative,
+                    "result": None
+                })
+            except Exception as e:
+                st.error(f"❌ Failed to parse {uploaded_file.name}: {e}")
+        
+        if files_data:
+            st.session_state.uploaded_files = files_data
             
-            # Extract button
-            if st.button("🚀 Extract with AI Agent", type="primary", use_container_width=True):
-                try:
-                    case_id = Path(uploaded_file.name).stem
-                    
-                    # Use st.status for live step updates
-                    with st.status("🤖 Agent is analyzing...", expanded=True) as status:
-                        steps_container = st.empty()
-                        steps_list = []
-                        
-                        def on_step(step: str):
-                            """Callback to update steps in real-time."""
-                            steps_list.append(step)
-                            steps_container.markdown("\n\n".join(steps_list))
-                        
-                        # Get agent and extract with callback
-                        agent = get_reasoning_agent()
-                        result = agent.extract(narrative, case_id, on_step=on_step)
-                        
-                        status.update(label="✅ Extraction complete!", state="complete", expanded=False)
-                    
-                    st.session_state.extraction_result = result
-                    st.rerun()
-                    
-                except Exception as e:
-                    st.error(f"❌ Extraction failed: {e}")
-                    logger.exception("Extraction error")
+            # Show file count
+            st.info(f"📁 {len(files_data)} file(s) loaded")
             
-            return narrative
+            # Extract all button
+            if st.button("🚀 Extract All with AI Agent", type="primary", use_container_width=True):
+                for i, file_data in enumerate(st.session_state.uploaded_files):
+                    if file_data["result"] is None:  # Not yet processed
+                        try:
+                            case_id = Path(file_data["name"]).stem
+                            
+                            with st.status(f"🤖 Processing {file_data['name']} ({i+1}/{len(files_data)})...", expanded=True) as status:
+                                steps_container = st.empty()
+                                steps_list = []
+                                
+                                def on_step(step: str):
+                                    steps_list.append(step)
+                                    steps_container.markdown("\n\n".join(steps_list))
+                                
+                                agent = get_reasoning_agent()
+                                result = agent.extract(file_data["narrative"], case_id, on_step=on_step)
+                                
+                                st.session_state.uploaded_files[i]["result"] = result
+                                status.update(label=f"✅ {file_data['name']} complete!", state="complete", expanded=False)
+                        
+                        except Exception as e:
+                            st.error(f"❌ Failed to extract {file_data['name']}: {e}")
+                            logger.exception(f"Extraction error for {file_data['name']}")
+                
+                st.rerun()
             
-        except Exception as e:
-            st.error(f"❌ Failed to parse document: {e}")
+            return files_data[0]["narrative"] if files_data else None
     
     return None
 
 
-def render_document_panel(narrative: str):
+def render_document_panel(narrative: str, document_bytes: Optional[bytes] = None, key_prefix: str = "doc"):
     """Render the document preview panel (LEFT side)."""
     st.markdown("### 📄 Source Document")
     
@@ -201,13 +220,14 @@ def render_document_panel(narrative: str):
         "View mode",
         ["📝 Formatted", "📄 Plain Text"],
         horizontal=True,
-        label_visibility="collapsed"
+        label_visibility="collapsed",
+        key=f"{key_prefix}_view_mode"
     )
     
-    if view_mode == "📝 Formatted" and "document_bytes" in st.session_state:
+    if view_mode == "📝 Formatted" and document_bytes:
         # Convert docx to HTML using mammoth
         try:
-            result = mammoth.convert_to_html(io.BytesIO(st.session_state.document_bytes))
+            result = mammoth.convert_to_html(io.BytesIO(document_bytes))
             html_content = result.value
             
             # Wrap in styled container
@@ -475,6 +495,8 @@ def render_sidebar():
         if st.button("🔄 Reset", use_container_width=True):
             st.session_state.extraction_result = None
             st.session_state.narrative_text = None
+            st.session_state.uploaded_files = []
+            st.session_state.active_file_index = 0
             st.rerun()
 
 
@@ -489,25 +511,39 @@ def main():
     # Render sidebar
     render_sidebar()
     
-    # Main content
-    if st.session_state.extraction_result is None:
-        # Upload view
-        render_upload_section()
-        
-        # Show sample preview if narrative loaded but not extracted
-        if st.session_state.narrative_text:
-            with st.expander("📝 Document Preview", expanded=True):
-                st.text_area(
-                    "Preview",
-                    st.session_state.narrative_text[:2000] + 
-                    ("..." if len(st.session_state.narrative_text) > 2000 else ""),
-                    height=200,
-                    disabled=True,
-                    label_visibility="collapsed",
-                )
+    # Check if we have processed files (batch mode)
+    processed_files = [f for f in st.session_state.uploaded_files if f.get("result") is not None]
     
-    else:
-        # Results view - SIDE BY SIDE LAYOUT
+    if processed_files:
+        # BATCH RESULTS VIEW - Show tabs for each file
+        
+        # Create tabs for each file
+        tab_names = [f"📄 {Path(f['name']).stem}" for f in processed_files]
+        tabs = st.tabs(tab_names)
+        
+        for i, (tab, file_data) in enumerate(zip(tabs, processed_files)):
+            with tab:
+                result = file_data["result"]
+                narrative = file_data["narrative"]
+                document_bytes = file_data["bytes"]
+                
+                # Agent reasoning at top
+                if st.session_state.show_reasoning:
+                    render_reasoning_panel(result)
+                
+                st.divider()
+                
+                # Two-column layout: Document LEFT, Results RIGHT
+                doc_col, results_col = st.columns([1, 1.5])
+                
+                with doc_col:
+                    render_document_panel(narrative, document_bytes, key_prefix=f"doc_{i}")
+                
+                with results_col:
+                    render_results_panel(result)
+    
+    elif st.session_state.extraction_result is not None:
+        # SINGLE FILE LEGACY MODE
         result = st.session_state.extraction_result
         narrative = st.session_state.narrative_text
         
@@ -521,10 +557,23 @@ def main():
         doc_col, results_col = st.columns([1, 1.5])
         
         with doc_col:
-            render_document_panel(narrative)
+            render_document_panel(narrative, key_prefix="single")
         
         with results_col:
             render_results_panel(result)
+    
+    else:
+        # UPLOAD VIEW
+        render_upload_section()
+        
+        # Show sample preview if files loaded but not extracted
+        if st.session_state.uploaded_files:
+            with st.expander("📝 Document Previews", expanded=True):
+                for file_data in st.session_state.uploaded_files[:3]:  # Show first 3
+                    st.markdown(f"**{file_data['name']}**")
+                    preview_text = file_data["narrative"][:500] + ("..." if len(file_data["narrative"]) > 500 else "")
+                    st.caption(preview_text)
+                    st.divider()
 
 
 if __name__ == "__main__":
