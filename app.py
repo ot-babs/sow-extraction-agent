@@ -14,8 +14,10 @@ Features:
 
 import json
 import logging
+import io
 import streamlit as st
 import pandas as pd
+import mammoth
 from pathlib import Path
 from typing import Optional, Dict, Any, List
 
@@ -149,21 +151,38 @@ def render_upload_section() -> Optional[str]:
     if uploaded_file:
         parser = DocumentParser()
         try:
-            narrative = parser.parse_from_bytes(uploaded_file.getvalue())
+            file_bytes = uploaded_file.getvalue()
+            narrative = parser.parse_from_bytes(file_bytes)
             st.session_state.narrative_text = narrative
+            st.session_state.document_bytes = file_bytes  # Store for HTML rendering
             
             # Extract button
             if st.button("🚀 Extract with AI Agent", type="primary", use_container_width=True):
-                with st.spinner("🤖 Agent is analyzing and reasoning through the narrative..."):
-                    try:
-                        case_id = Path(uploaded_file.name).stem
-                        result = extract_sow(narrative, case_id)
-                        st.session_state.extraction_result = result
-                        st.success("✅ Extraction complete!")
-                        st.rerun()
-                    except Exception as e:
-                        st.error(f"❌ Extraction failed: {e}")
-                        logger.exception("Extraction error")
+                try:
+                    case_id = Path(uploaded_file.name).stem
+                    
+                    # Use st.status for live step updates
+                    with st.status("🤖 Agent is analyzing...", expanded=True) as status:
+                        steps_container = st.empty()
+                        steps_list = []
+                        
+                        def on_step(step: str):
+                            """Callback to update steps in real-time."""
+                            steps_list.append(step)
+                            steps_container.markdown("\n\n".join(steps_list))
+                        
+                        # Get agent and extract with callback
+                        agent = get_reasoning_agent()
+                        result = agent.extract(narrative, case_id, on_step=on_step)
+                        
+                        status.update(label="✅ Extraction complete!", state="complete", expanded=False)
+                    
+                    st.session_state.extraction_result = result
+                    st.rerun()
+                    
+                except Exception as e:
+                    st.error(f"❌ Extraction failed: {e}")
+                    logger.exception("Extraction error")
             
             return narrative
             
@@ -177,14 +196,49 @@ def render_document_panel(narrative: str):
     """Render the document preview panel (LEFT side)."""
     st.markdown("### 📄 Source Document")
     
-    # Document content in a scrollable container
-    st.text_area(
-        "Document Content",
-        narrative,
-        height=600,
-        disabled=True,
-        label_visibility="collapsed",
+    # Toggle between formatted and plain text view
+    view_mode = st.radio(
+        "View mode",
+        ["📝 Formatted", "📄 Plain Text"],
+        horizontal=True,
+        label_visibility="collapsed"
     )
+    
+    if view_mode == "📝 Formatted" and "document_bytes" in st.session_state:
+        # Convert docx to HTML using mammoth
+        try:
+            result = mammoth.convert_to_html(io.BytesIO(st.session_state.document_bytes))
+            html_content = result.value
+            
+            # Wrap in styled container
+            styled_html = f"""
+            <div style="
+                background-color: white;
+                padding: 20px;
+                border-radius: 8px;
+                border: 1px solid #e0e0e0;
+                max-height: 600px;
+                overflow-y: auto;
+                font-family: 'Georgia', serif;
+                line-height: 1.6;
+                color: #333;
+            ">
+                {html_content}
+            </div>
+            """
+            st.markdown(styled_html, unsafe_allow_html=True)
+        except Exception as e:
+            st.warning(f"Could not render formatted view: {e}")
+            st.text_area("Document Content", narrative, height=600, disabled=True, label_visibility="collapsed")
+    else:
+        # Plain text view
+        st.text_area(
+            "Document Content",
+            narrative,
+            height=600,
+            disabled=True,
+            label_visibility="collapsed",
+        )
     
     # Document stats
     word_count = len(narrative.split())

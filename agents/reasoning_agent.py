@@ -14,7 +14,7 @@ Key Features:
 import json
 import logging
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
@@ -71,7 +71,8 @@ class SOWReasoningAgent:
     def extract(
         self,
         narrative: str,
-        case_id: str = "UNKNOWN"
+        case_id: str = "UNKNOWN",
+        on_step: Optional[Callable[[str], None]] = None
     ) -> AgentExtractionResult:
         """
         Extract all sources of wealth from a narrative.
@@ -79,6 +80,7 @@ class SOWReasoningAgent:
         Args:
             narrative: The client's SOW narrative text
             case_id: Identifier for this case
+            on_step: Optional callback function called with each reasoning step
             
         Returns:
             AgentExtractionResult with all extracted sources and reasoning
@@ -87,26 +89,32 @@ class SOWReasoningAgent:
         
         reasoning_steps = []
         
+        def add_step(step: str):
+            """Add a reasoning step and notify callback."""
+            reasoning_steps.append(step)
+            if on_step:
+                on_step(step)
+        
         # Step 1: Extract metadata (account holder, net worth, currency)
-        reasoning_steps.append("Step 1: Extracting metadata...")
+        add_step("🔍 Step 1: Extracting metadata...")
         metadata = self._extract_metadata(narrative)
         account_holder = metadata.get("account_holder", {"name": "Unknown", "type": "individual"})
         total_net_worth = metadata.get("total_stated_net_worth")
         currency = metadata.get("currency", "GBP")
-        reasoning_steps.append(f"  → Account holder: {account_holder.get('name', 'Unknown')}")
+        add_step(f"  → Account holder: {account_holder.get('name', 'Unknown')}")
         if total_net_worth:
-            reasoning_steps.append(f"  → Stated net worth: {currency} {total_net_worth:,}")
+            add_step(f"  → Stated net worth: {currency} {total_net_worth:,}")
         
         # Step 2: Identify all sources of wealth in the narrative
-        reasoning_steps.append("Step 2: Scanning narrative for sources of wealth...")
+        add_step("🔎 Step 2: Scanning narrative for sources of wealth...")
         identified_sources = self._identify_sources(narrative)
-        reasoning_steps.append(f"  → Identified {len(identified_sources)} potential sources")
+        add_step(f"  → Identified {len(identified_sources)} potential sources")
         
         for src in identified_sources:
-            reasoning_steps.append(f"    • {src['type']}: {src.get('description', 'No description')}")
+            add_step(f"    • {src['type']}: {src.get('description', 'No description')}")
         
         # Step 3: Extract each source using KB requirements
-        reasoning_steps.append("Step 3: Extracting fields for each source using Knowledge Base requirements...")
+        add_step("📋 Step 3: Extracting fields for each source using Knowledge Base requirements...")
         
         extracted_sources = []
         all_follow_up_questions = []
@@ -116,10 +124,10 @@ class SOWReasoningAgent:
             sow_type = source_info.get("type", "")
             
             if sow_type not in self.kb.get_all_sow_types():
-                reasoning_steps.append(f"  ⚠️ Unknown SOW type '{sow_type}', skipping")
+                add_step(f"  ⚠️ Unknown SOW type '{sow_type}', skipping")
                 continue
             
-            reasoning_steps.append(f"  Extracting {source_id} ({sow_type})...")
+            add_step(f"  📝 Extracting {source_id} ({sow_type})...")
             
             # Extract this source with reasoning
             source_result, source_reasoning = self._extract_source(
@@ -129,7 +137,8 @@ class SOWReasoningAgent:
                 context=source_info.get("segment", "")
             )
             
-            reasoning_steps.extend([f"    {r}" for r in source_reasoning])
+            for r in source_reasoning:
+                add_step(f"    {r}")
             
             extracted_sources.append(source_result)
             
@@ -142,7 +151,7 @@ class SOWReasoningAgent:
                 all_follow_up_questions.extend(questions)
         
         # Step 4: Compile final result
-        reasoning_steps.append("Step 4: Compiling extraction results...")
+        add_step("✅ Step 4: Compiling extraction results...")
         
         result = AgentExtractionResult(
             case_id=case_id,
@@ -156,7 +165,7 @@ class SOWReasoningAgent:
         
         # Calculate summary
         summary = result.calculate_summary()
-        reasoning_steps.append(
+        add_step(
             f"  → Complete: {summary['total_sources']} sources, "
             f"{summary['overall_completeness']:.0%} overall completeness"
         )
