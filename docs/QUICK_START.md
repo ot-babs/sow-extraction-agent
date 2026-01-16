@@ -26,8 +26,8 @@ wealth-agent/
 │
 ├── agents/                     # Agentic extraction system
 │   ├── reasoning_agent.py     # SOWReasoningAgent (main)
-│   ├── orchestrator.py        # Legacy orchestrator
-│   ├── base_agent.py          # Base agent class
+│   ├── state.py               # Agent state management
+│   ├── tools.py               # Agent tools
 │   └── AGENTS.md              # Agent documentation
 │
 ├── models/                     # Pydantic data models

@@ -47,9 +47,6 @@ The agents package provides a **Knowledge-Base Driven Reasoning Agent** for Sour
 | File | Purpose |
 |------|---------|
 | `reasoning_agent.py` | SOWReasoningAgent - main extraction engine |
-| `orchestrator.py` | Legacy orchestrator (deprecated) |
-| `base_agent.py` | Base agent class |
-| `sow_agents.py` | Legacy per-type agents (deprecated) |
 | `state.py` | Agent state management |
 | `tools.py` | Agent tools |
 

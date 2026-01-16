@@ -162,7 +162,8 @@ wealth-agent/
 │
 ├── agents/                    # Agentic extraction
 │   ├── reasoning_agent.py     # SOWReasoningAgent (main)
-│   ├── orchestrator.py        # Legacy orchestrator
+│   ├── state.py              # Agent state management
+│   ├── tools.py              # Agent tools
 │   └── AGENTS.md             # Documentation
 │
 ├── models/                    # Data models
