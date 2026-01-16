@@ -1,10 +1,10 @@
 # Models Package
 
-## 📋 Objective
+## Objective
 
 Define and validate all data structures used in the SOW extraction system using Pydantic models. This package provides type-safe, validated schemas for input parsing, output generation, and confidence scoring.
 
-## 📁 Files
+## Files
 
 | File | Purpose |
 |------|---------|
@@ -14,7 +14,7 @@ Define and validate all data structures used in the SOW extraction system using 
 
 ---
 
-## 🎯 SOW Types (`sow_types.py`)
+## SOW Types (`sow_types.py`)
 
 ### Objective
 Define validated Pydantic models for each of the 11 Source of Wealth types as specified in [knowledge_base/sow_schema.json](../knowledge_base/sow_schema.json).
@@ -47,7 +47,7 @@ Define validated Pydantic models for each of the 11 Source of Wealth types as sp
 
 ---
 
-## 📤 Output Schema (`output_schema.py`)
+## Output Schema (`output_schema.py`)
 
 ### Objective
 Define the complete output JSON structure that matches the expected format in [expected_output.json](../training_data/case_01_employment_simple/expected_output.json) files.
@@ -101,7 +101,7 @@ Define the complete output JSON structure that matches the expected format in [e
 
 ---
 
-## 🎯 Confidence Scoring (`confidence.py`)
+## Confidence Scoring (`confidence.py`)
 
 ### Objective
 Provide per-field confidence scoring to indicate extraction certainty, enabling users to identify fields that may need verification.
@@ -128,7 +128,7 @@ Provide per-field confidence scoring to indicate extraction certainty, enabling 
 
 ---
 
-## 🔗 Dependencies
+## Dependencies
 
 ```python
 # Required packages
@@ -137,7 +137,7 @@ pydantic>=2.0.0
 
 ---
 
-## 🧪 Related Tests
+## Related Tests
 
 | Test File | Coverage |
 |-----------|----------|
@@ -145,7 +145,7 @@ pydantic>=2.0.0
 
 ---
 
-## 📊 Architecture Diagram
+## Architecture Diagram
 
 ```
 ┌─────────────────────────────────────────────────────────────┐

@@ -1,10 +1,10 @@
 # Services Package
 
-## 📋 Objective
+## Objective
 
 Provide external service integrations for the SOW extraction system, including OpenAI GPT-4.1 client and LLM response caching.
 
-## 📁 Files
+## Files
 
 | File | Purpose |
 |------|---------|
@@ -13,7 +13,7 @@ Provide external service integrations for the SOW extraction system, including O
 
 ---
 
-## 🤖 LLM Client (`llm_client.py`)
+## LLM Client (`llm_client.py`)
 
 ### Objective
 Provide a robust, production-ready client for OpenAI GPT-4.1 API interactions with retry logic, caching integration, and structured output support.
@@ -72,7 +72,7 @@ result = client.chat_structured(prompt, ExtractionOutput)
 
 ---
 
-## 💾 Cache Service (`cache_service.py`)
+## Cache Service (`cache_service.py`)
 
 ### Objective
 Reduce API costs and improve performance by caching LLM responses with configurable TTL.
@@ -147,7 +147,7 @@ print(f"Cache entries: {stats['total_entries']}")
 
 ---
 
-## 🔗 Dependencies
+## Dependencies
 
 ```python
 # Required packages
@@ -158,7 +158,7 @@ pydantic>=2.0.0
 
 ---
 
-## 🧪 Related Tests
+## Related Tests
 
 | Test File | Coverage |
 |-----------|----------|
@@ -167,7 +167,7 @@ pydantic>=2.0.0
 
 ---
 
-## 📊 Architecture Diagram
+## Architecture Diagram
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -230,7 +230,7 @@ pydantic>=2.0.0
 
 ---
 
-## 🔄 Request Flow
+## Request Flow
 
 ```
 1. User Request
@@ -258,7 +258,7 @@ pydantic>=2.0.0
 
 ---
 
-## ⚠️ Error Handling Flow
+## Error Handling Flow
 
 ```
 API Call

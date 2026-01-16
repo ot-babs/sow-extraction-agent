@@ -54,13 +54,13 @@ result = validator.validate_extraction(extraction_output)
 Both extraction modes now show knowledge base validation:
 
 **Pipeline Mode:**
-- ⚠️ Warning expander for missing required fields
-- ✅ Success badge when all fields validated
+- Warning expander for missing required fields
+- Success badge when all fields validated
 - Detailed missing field breakdown with examples
 
 **Agentic Mode:**
-- 🔍 Field coverage panel for each source
-- Color-coded coverage indicators (🟢 complete, 🟡 partial, 🔴 incomplete)
+- Field coverage panel for each source
+- Color-coded coverage indicators (complete, partial, incomplete)
 - Per-field missing field alerts
 
 ### 4. **Test Suite** (`tests/test_knowledge_base.py`)
@@ -73,7 +73,7 @@ Comprehensive tests covering:
 - Null value handling
 - All 11 SOW types
 
-**Test Results:** ✅ 11/11 passing
+**Test Results:** 11/11 passing
 
 ## Knowledge Base Structure
 
@@ -160,22 +160,22 @@ Example:
 
 ## Benefits
 
-### ✅ **Consistency**
+### **Consistency**
 - Single source of truth for field requirements
 - No more hardcoded field lists in prompts
 - Easy to update requirements (just edit JSON)
 
-### ✅ **Completeness**
+### **Completeness**
 - LLM has full context of what to extract
 - Examples guide extraction format
 - Validation ensures nothing is missed
 
-### ✅ **Transparency**
+### **Transparency**
 - Users see exactly what's missing
 - Field descriptions shown in UI
 - Examples help understand requirements
 
-### ✅ **Compliance**
+### **Compliance**
 - Origin chains enforced for inheritance/gift
 - All regulatory requirements captured
 - Audit trail via validation reports
@@ -260,7 +260,7 @@ Run knowledge base tests:
 pytest tests/test_knowledge_base.py -v
 ```
 
-Expected output: ✅ 11/11 passing
+Expected output: 11/11 passing
 
 ## Next Steps
 

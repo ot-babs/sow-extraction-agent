@@ -1,10 +1,10 @@
 # Utils Package
 
-## 📋 Objective
+## Objective
 
 Provide utility functions for input validation, output formatting, and export operations. This package ensures consistent data handling across the application.
 
-## 📁 Files
+## Files
 
 | File | Purpose |
 |------|---------|
@@ -13,7 +13,7 @@ Provide utility functions for input validation, output formatting, and export op
 
 ---
 
-## ✅ Validators (`validators.py`)
+## Validators (`validators.py`)
 
 ### Objective
 Validate all inputs to the extraction system to ensure data quality and prevent errors.
@@ -56,7 +56,7 @@ if not result["valid"]:
 
 ---
 
-## 📝 Formatters (`formatters.py`)
+## Formatters (`formatters.py`)
 
 ### Objective
 Format extraction results for display and export with consistent styling.
@@ -80,16 +80,16 @@ Format extraction results for display and export with consistent styling.
 | `format_currency(1500000, "GBP")` | Format money | `£1.50M` |
 | `format_percentage(25.5)` | Format percentage | `25.5%` |
 | `format_date("2024-01-15")` | Format date | `15 January 2024` |
-| `format_confidence_badge("high", 0.95)` | Confidence badge | `✅ High (95%)` |
+| `format_confidence_badge("high", 0.95)` | Confidence badge | `[High] (95%)` |
 
 ### Confidence Badges
 
 | Level | Badge |
 |-------|-------|
-| HIGH | ✅ High |
-| MEDIUM | 🔶 Medium |
-| LOW | ⚠️ Low |
-| UNCERTAIN | ❓ Uncertain |
+| HIGH | [High] |
+| MEDIUM | [Medium] |
+| LOW | [Low] |
+| UNCERTAIN | [Uncertain] |
 
 ### Usage
 
@@ -108,7 +108,7 @@ path = export_to_json(extraction, "outputs/case_01_output.json")
 
 ---
 
-## 🔗 Dependencies
+## Dependencies
 
 ```python
 # Standard library only - no external dependencies
@@ -116,7 +116,7 @@ path = export_to_json(extraction, "outputs/case_01_output.json")
 
 ---
 
-## 🧪 Related Tests
+## Related Tests
 
 | Test File | Coverage |
 |-----------|----------|
@@ -125,7 +125,7 @@ path = export_to_json(extraction, "outputs/case_01_output.json")
 
 ---
 
-## 📊 Architecture Diagram
+## Architecture Diagram
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -179,7 +179,7 @@ path = export_to_json(extraction, "outputs/case_01_output.json")
 │  │  - format_currency()   £1.50M                       │    │
 │  │  - format_percentage() 25.5%                        │    │
 │  │  - format_date()       15 January 2024              │    │
-│  │  - format_confidence_badge() ✅ High (95%)          │    │
+│  │  - format_confidence_badge() [High] (95%)          │    │
 │  │                                                      │    │
 │  └─────────────────────────────────────────────────────┘    │
 │                                                              │
@@ -188,7 +188,7 @@ path = export_to_json(extraction, "outputs/case_01_output.json")
 
 ---
 
-## 📚 Usage Examples
+## Usage Examples
 
 ### File Validation
 
@@ -203,7 +203,7 @@ if validation["valid"]:
     # Proceed with processing
 else:
     for error in validation["errors"]:
-        print(f"❌ {error}")
+        print(f"[Error] {error}")
 ```
 
 ### Formatting for Display

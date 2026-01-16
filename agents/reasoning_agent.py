@@ -96,7 +96,7 @@ class SOWReasoningAgent:
                 on_step(step)
         
         # Step 1: Extract metadata (account holder, net worth, currency)
-        add_step("🔍 Step 1: Extracting metadata...")
+        add_step("Step 1: Extracting metadata...")
         metadata = self._extract_metadata(narrative)
         account_holder = metadata.get("account_holder", {"name": "Unknown", "type": "individual"})
         total_net_worth = metadata.get("total_stated_net_worth")
@@ -106,7 +106,7 @@ class SOWReasoningAgent:
             add_step(f"  → Stated net worth: {currency} {total_net_worth:,}")
         
         # Step 2: Identify all sources of wealth in the narrative
-        add_step("🔎 Step 2: Scanning narrative for sources of wealth...")
+        add_step("Step 2: Scanning narrative for sources of wealth...")
         identified_sources = self._identify_sources(narrative)
         add_step(f"  → Identified {len(identified_sources)} potential sources")
         
@@ -114,7 +114,7 @@ class SOWReasoningAgent:
             add_step(f"    • {src['type']}: {src.get('description', 'No description')}")
         
         # Step 3: Extract each source using KB requirements
-        add_step("📋 Step 3: Extracting fields for each source using Knowledge Base requirements...")
+        add_step("Step 3: Extracting fields for each source using Knowledge Base requirements...")
         
         extracted_sources = []
         all_follow_up_questions = []
@@ -124,10 +124,10 @@ class SOWReasoningAgent:
             sow_type = source_info.get("type", "")
             
             if sow_type not in self.kb.get_all_sow_types():
-                add_step(f"  ⚠️ Unknown SOW type '{sow_type}', skipping")
+                add_step(f"  [Warning] Unknown SOW type '{sow_type}', skipping")
                 continue
             
-            add_step(f"  📝 Extracting {source_id} ({sow_type})...")
+            add_step(f"  Extracting {source_id} ({sow_type})...")
             
             # Extract this source with reasoning
             source_result, source_reasoning = self._extract_source(
@@ -151,7 +151,7 @@ class SOWReasoningAgent:
                 all_follow_up_questions.extend(questions)
         
         # Step 4: Compile final result
-        add_step("✅ Step 4: Compiling extraction results...")
+        add_step("Step 4: Compiling extraction results...")
         
         result = AgentExtractionResult(
             case_id=case_id,
@@ -408,7 +408,7 @@ IMPORTANT:
         except Exception as e:
             logger.error(f"Failed to parse extraction: {e}")
             raw_extraction = {}
-            reasoning.append(f"⚠️ Parse error: {e}")
+            reasoning.append(f"[Error] Parse error: {e}")
         
         # Validate against KB
         extracted_source = ExtractedSource.from_kb_extraction(
@@ -421,7 +421,7 @@ IMPORTANT:
         # Add validation reasoning
         if extracted_source.missing_fields:
             missing_names = [mf["field_name"] for mf in extracted_source.missing_fields]
-            reasoning.append(f"⚠️ Missing {len(missing_names)} fields: {', '.join(missing_names[:3])}...")
+            reasoning.append(f"[Warning] Missing {len(missing_names)} fields: {', '.join(missing_names[:3])}...")
         else:
             reasoning.append("✓ All required fields extracted")
         

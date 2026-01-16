@@ -4,12 +4,12 @@
 
 The **SOW Extraction Agent** is an AI-powered Streamlit application that extracts structured Source of Wealth (SOW) information from client narratives (.docx files) using GPT-4.1, with features including:
 
-- 🎯 **Per-field confidence scoring** (high/medium/low)
-- 🔗 **Source chain tracing** for inheritance and gifts
-- 📊 **Batch processing** with progress tracking
-- 🔄 **LLM response caching** for cost optimization
-- 📋 **Side-by-side comparison** view
-- 📤 **JSON export** functionality
+- **Per-field confidence scoring** (high/medium/low)
+- **Source chain tracing** for inheritance and gifts
+- **Batch processing** with progress tracking
+- **LLM response caching** for cost optimization
+- **Side-by-side comparison** view
+- **JSON export** functionality
 
 ## Project Structure
 

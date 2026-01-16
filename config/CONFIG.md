@@ -1,10 +1,10 @@
 # Config Package
 
-## 📋 Objective
+## Objective
 
 Centralize all application configuration, environment variables, and LLM prompt templates. This package ensures no hardcoded values and provides a single source of truth for all settings.
 
-## 📁 Files
+## Files
 
 | File | Purpose |
 |------|---------|
@@ -13,7 +13,7 @@ Centralize all application configuration, environment variables, and LLM prompt 
 
 ---
 
-## ⚙️ Settings (`settings.py`)
+## Settings (`settings.py`)
 
 ### Objective
 Manage all application configuration using Pydantic Settings with environment variable support.
@@ -54,7 +54,7 @@ LOG_LEVEL=INFO
 
 ---
 
-## 📝 Prompts (`prompts.py`)
+## Prompts (`prompts.py`)
 
 ### Objective
 Define all LLM prompt templates for GPT-4.1 extraction with consistent formatting and clear instructions.
@@ -108,7 +108,7 @@ For complex cases (inheritance, gifts):
 
 ---
 
-## 🔗 Dependencies
+## Dependencies
 
 ```python
 # Required packages
@@ -119,7 +119,7 @@ python-dotenv>=1.0.0
 
 ---
 
-## 🧪 Related Tests
+## Related Tests
 
 | Test File | Coverage |
 |-----------|----------|
@@ -127,7 +127,7 @@ python-dotenv>=1.0.0
 
 ---
 
-## 📊 Architecture Diagram
+## Architecture Diagram
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -178,7 +178,7 @@ python-dotenv>=1.0.0
 
 ---
 
-## 📚 Usage Examples
+## Usage Examples
 
 ### Loading Settings
 

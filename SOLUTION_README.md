@@ -103,29 +103,29 @@ flowchart LR
 
 ## Deliverables Checklist
 
-### ✅ Streamlit Application
+### Streamlit Application
 | Feature | Status | Implementation |
 |---------|--------|----------------|
-| File upload (.docx) | ✅ | `st.file_uploader` with batch support |
-| Extraction results display | ✅ | Side-by-side table format with Material Icons |
-| Missing field highlighting | ✅ | Red ✗ markers with "Missing" label |
-| Completeness scoring | ✅ | Progress bars + percentage metrics |
-| Follow-up questions | ✅ | Generated based on missing fields |
-| JSON export | ✅ | Download button with formatted output |
-| Professional UI | ✅ | Material Icons, clean CSS, responsive layout |
+| File upload (.docx) | Done | `st.file_uploader` with batch support |
+| Extraction results display | Done | Side-by-side table format with Material Icons |
+| Missing field highlighting | Done | Red X markers with "Missing" label |
+| Completeness scoring | Done | Progress bars + percentage metrics |
+| Follow-up questions | Done | Generated based on missing fields |
+| JSON export | Done | Download button with formatted output |
+| Professional UI | Done | Material Icons, clean CSS, responsive layout |
 
-### ✅ Code Quality
+### Code Quality
 | Requirement | Status | Evidence |
 |-------------|--------|----------|
-| Type hints | ✅ | All functions typed |
-| Docstrings | ✅ | Google-style docstrings |
-| Error handling | ✅ | Try/except with logging |
-| No hardcoded values | ✅ | `config/settings.py` |
-| Logging | ✅ | Python `logging` module |
-| PEP 8 compliance | ✅ | Black + isort formatting |
-| Modular design | ✅ | Separation of concerns |
+| Type hints | Done | All functions typed |
+| Docstrings | Done | Google-style docstrings |
+| Error handling | Done | Try/except with logging |
+| No hardcoded values | Done | `config/settings.py` |
+| Logging | Done | Python `logging` module |
+| PEP 8 compliance | Done | Black + isort formatting |
+| Modular design | Done | Separation of concerns |
 
-### ✅ Testing
+### Testing
 | Test Suite | Count | Coverage |
 |------------|-------|----------|
 | Reasoning Agent | 26 | All 10 training cases |
@@ -141,14 +141,14 @@ pytest -v -k "reasoning"     # Agent tests only
 pytest --cov=. --cov-report=html  # Coverage report
 ```
 
-### ✅ Bonus Features
+### Bonus Features
 | Feature | Status | Description |
 |---------|--------|-------------|
-| Caching | ✅ | File-based LLM response cache |
-| Batch processing | ✅ | Multi-file upload with tabs |
-| Comparison view | ✅ | Document LEFT, results RIGHT |
-| Confidence scores | ✅ | Per-source completeness |
-| Live reasoning | ✅ | Spinner shows agent steps |
+| Caching | Done | File-based LLM response cache |
+| Batch processing | Done | Multi-file upload with tabs |
+| Comparison view | Done | Document LEFT, results RIGHT |
+| Confidence scores | Done | Per-source completeness |
+| Live reasoning | Done | Spinner shows agent steps |
 
 ---
 
@@ -211,13 +211,13 @@ wealth-agent/
 
 ```mermaid
 flowchart LR
-    subgraph Old["Classic Pipeline ❌"]
+    subgraph Old["Classic Pipeline"]
         P1["Parse"] --> P2["Extract"]
         P2 --> P3["Validate"]
         P3 --> P4["Format"]
     end
 
-    subgraph New["Reasoning Agent ✅"]
+    subgraph New["Reasoning Agent"]
         R1["Read KB"] --> R2["Reason about narrative"]
         R2 --> R3["Identify sources"]
         R3 --> R4["Extract with context"]
@@ -328,8 +328,8 @@ sequenceDiagram
 - Expandable reasoning panel
 
 ### Results Table
-- ✓ Green checkmarks for extracted fields
-- ✗ Red X marks for missing fields with "Missing" label
+- Green checkmarks for extracted fields
+- Red X marks for missing fields with "Missing" label
 - Completeness progress bar per source
 - Follow-up questions section
 
@@ -361,11 +361,11 @@ sequenceDiagram
 ### Key Prompt Principles
 
 ```
-✓ Explicit field definitions from KB
-✓ "null if not stated" to prevent hallucination
-✓ JSON mode for structured output
-✓ Chain-of-thought for complex cases
-✗ No confidence percentages (unreliable)
+[+] Explicit field definitions from KB
+[+] "null if not stated" to prevent hallucination
+[+] JSON mode for structured output
+[+] Chain-of-thought for complex cases
+[-] No confidence percentages (unreliable)
 ```
 
 ---

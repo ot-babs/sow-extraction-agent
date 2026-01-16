@@ -128,11 +128,11 @@ Open in Excalidraw and export for documentation purposes.
 - **Dashed line:** Optional/conditional flow
 
 ### Annotations
-- **📝:** Note/documentation
-- **⚠️:** Important consideration
-- **🔄:** Loop/iteration
-- **❌:** Error path
-- **✅:** Success path
+- **[Note]:** Documentation
+- **[Warning]:** Important consideration
+- **[Loop]:** Loop/iteration
+- **[Error]:** Error path
+- **[Success]:** Success path
 
 ## Maintenance
 
