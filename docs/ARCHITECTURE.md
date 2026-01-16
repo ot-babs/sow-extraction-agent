@@ -2,44 +2,74 @@
 
 ## System Overview
 
-The SOW Extraction Agent is an AI-powered application that extracts structured Source of Wealth (SOW) information from unstructured client narratives (.docx files) using GPT-4.1, with comprehensive validation, confidence scoring, and chain tracing capabilities.
-
-## Architecture Diagram
-
-![Architecture Diagram](./architecture.excalidraw)
-
-*(Open architecture.excalidraw in Excalidraw to view the interactive diagram)*
+The SOW Extraction Agent is a **Knowledge-Base Driven Agentic System** that extracts structured Source of Wealth (SOW) information from unstructured client narratives (.docx files) using GPT-4.1, with comprehensive validation, completeness scoring, and chain tracing capabilities.
 
 ## High-Level Architecture
 
+```mermaid
+flowchart TB
+    subgraph UI["Streamlit UI Layer"]
+        Upload["File Upload\n(batch support)"]
+        DocPreview["Document Preview\n(mammoth HTML)"]
+        Results["Results Table\n(Material Icons)"]
+        Export["JSON Export"]
+    end
+
+    subgraph Agent["Reasoning Agent Layer"]
+        RA["SOWReasoningAgent"]
+        KB[(Knowledge Base\nsow_requirements.json)]
+        Steps["Chain-of-Thought\nReasoning Steps"]
+    end
+
+    subgraph Services["Service Layer"]
+        LLM["LLM Client\n(GPT-4.1)"]
+        Cache["Cache Service\n(File-based)"]
+        Parser["Document Parser\n(.docx → text)"]
+    end
+
+    subgraph Models["Model Layer"]
+        Factory["SOWModelFactory"]
+        Dynamic["Dynamic Pydantic Models"]
+        Output["AgentExtractionResult"]
+    end
+
+    Upload --> Parser
+    Parser --> RA
+    KB --> RA
+    RA --> LLM
+    LLM <-.-> Cache
+    RA --> Factory
+    Factory --> Dynamic
+    Dynamic --> Output
+    Output --> Results
+    DocPreview --> UI
+    Results --> Export
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                        Streamlit UI Layer                        │
-│  ┌────────────┐  ┌────────────┐  ┌────────────┐  ┌───────────┐ │
-│  │File Upload │  │   Batch    │  │Side-by-Side│  │   JSON    │ │
-│  │            │  │ Processing │  │  Comparison│  │  Export   │ │
-│  └────────────┘  └────────────┘  └────────────┘  └───────────┘ │
-└─────────────────────────────────────────────────────────────────┘
-                              ↓
-┌─────────────────────────────────────────────────────────────────┐
-│                    Extraction Orchestrator                       │
-│                     (sow_extractor.py)                          │
-│  ┌──────────────────────────────────────────────────────────┐  │
-│  │ 1. Parse Document → 2. LLM Extraction → 3. Field Extract │  │
-│  │ → 4. Chain Resolve → 5. Confidence Score → 6. Validate   │  │
-│  └──────────────────────────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────────┘
-         ↓                    ↓                    ↓
-┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐
-│  Document Parser│  │   LLM Client    │  │ Field Extractor │
-│  (.docx → text) │  │  (GPT-4.1 API)  │  │  (Confidence)   │
-└─────────────────┘  └─────────────────┘  └─────────────────┘
-                              ↓
-                     ┌─────────────────┐
-                     │  Cache Service  │
-                     │  (File-based)   │
-                     └─────────────────┘
+
+## Knowledge-Base Driven Design
+
+The system uses a **single source of truth** principle where all SOW type definitions come from the knowledge base:
+
+```mermaid
+flowchart LR
+    subgraph KB["knowledge_base/sow_requirements.json"]
+        Types["11 SOW Types"]
+        Fields["Required Fields"]
+        Meta["Display Names\n& Descriptions"]
+    end
+
+    KB --> |"load at runtime"| KBClass["KnowledgeBase\nClass"]
+    
+    KBClass --> |"generates"| Models["Pydantic Models\n(no hardcoding)"]
+    KBClass --> |"informs"| Prompts["LLM Prompts\n(field lists)"]
+    KBClass --> |"validates"| Extraction["Field Extraction\n(per-source)"]
+    KBClass --> |"calculates"| Scores["Completeness\nScores"]
 ```
+
+**Benefits:**
+- Add new SOW types by editing JSON only
+- No code changes needed for field updates
+- Consistent validation across entire pipeline
 
 ## Component Architecture
 
@@ -47,276 +77,302 @@ The SOW Extraction Agent is an AI-powered application that extracts structured S
 
 **Responsibility:** User interface and interaction
 
-**Components:**
-- File upload widget (single/batch)
-- Progress tracking
-- Results display with confidence highlighting
-- Side-by-side comparison view
-- JSON export functionality
+```mermaid
+flowchart LR
+    subgraph Streamlit["app.py"]
+        Header["Header\n(Material Icons)"]
+        Sidebar["Sidebar\n(Settings, KB Reference)"]
+        
+        subgraph Main["Main Content"]
+            UploadView["Upload Section\n(batch files)"]
+            TabView["Tabbed Results\n(per file)"]
+            
+            subgraph SplitView["Side-by-Side Layout"]
+                Doc["Document Panel\n(formatted/plain)"]
+                Res["Results Panel\n(table format)"]
+            end
+        end
+    end
+```
 
-**Technology:** Streamlit
+**Key Features:**
+- Batch file upload with progress
+- Live spinner showing agent reasoning steps
+- Side-by-side document vs. results view
+- Material Icons throughout (no emojis)
+- Collapsible reasoning panel
 
-**Key Files:**
-- `app.py` - Main Streamlit application
+### 2. Agent Layer (`agents/`)
 
-### 2. Configuration Layer (`config/`)
+**Responsibility:** Core extraction logic with reasoning
 
-**Responsibility:** Application settings and prompts
-
-**Components:**
-- Environment variable management
-- LLM prompt templates
-- API configuration
-
-**Key Files:**
-- `settings.py` - Pydantic settings management
-- `prompts.py` - GPT-4.1 prompt templates
-- `CONFIG.md` - Configuration documentation
-
-**Design Patterns:**
-- Singleton pattern for settings (via `@lru_cache`)
-- Template pattern for prompts
-
-### 3. Extraction Layer (`extractor/`)
-
-**Responsibility:** Core SOW extraction logic
-
-**Components:**
-
-#### 3.1 Document Parser
-- Parses .docx files to plain text
-- Extracts metadata
-- Handles malformed documents
-
-#### 3.2 SOW Extractor (Orchestrator)
-- Coordinates extraction pipeline
-- Manages batch processing
-- Aggregates results
-
-#### 3.3 Field Extractor
-- Per-field confidence scoring
-- Missing field identification
-- Completeness calculation
-
-#### 3.4 Chain Resolver
-- Traces inheritance chains
-- Traces gift chains
-- Identifies ultimate sources
+```mermaid
+flowchart TB
+    subgraph ReasoningAgent["SOWReasoningAgent"]
+        Init["Initialize with KB"]
+        
+        subgraph Extract["extract() Method"]
+            Step1["1. Load KB field definitions"]
+            Step2["2. Identify source types in narrative"]
+            Step3["3. Extract fields per source"]
+            Step4["4. Validate against KB schema"]
+            Step5["5. Calculate completeness"]
+            Step6["6. Generate follow-up questions"]
+        end
+        
+        Callback["on_step callback\n(UI updates)"]
+    end
+    
+    Init --> Extract
+    Step1 --> Step2 --> Step3 --> Step4 --> Step5 --> Step6
+    Extract -.-> Callback
+```
 
 **Key Files:**
-- `document_parser.py`
-- `sow_extractor.py`
-- `field_extractor.py`
-- `chain_resolver.py`
-- `EXTRACTOR.md`
+- `reasoning_agent.py` - SOWReasoningAgent implementation
+- `AGENTS.md` - Documentation
 
-**Design Patterns:**
-- Pipeline pattern (extraction flow)
-- Strategy pattern (different SOW types)
-
-### 4. Data Model Layer (`models/`)
+### 3. Model Layer (`models/`)
 
 **Responsibility:** Data structures and validation
 
-**Components:**
-
-#### 4.1 SOW Type Models
-- 11 Pydantic models (one per SOW type)
-- Field validation
-- Required field definitions
-
-#### 4.2 Output Schema
-- ExtractionOutput
-- Metadata
-- SourceOfWealth
-- Summary
-
-#### 4.3 Confidence Models
-- SourceConfidence
-- ExtractionConfidence
-
-**Key Files:**
-- `sow_types.py` - SOW type definitions
-- `output_schema.py` - Output structure
-- `confidence.py` - Confidence scoring models
-- `MODELS.md`
-
-**Design Patterns:**
-- Builder pattern (Pydantic models)
-- Value Object pattern (immutable data)
-
-### 5. Service Layer (`services/`)
-
-**Responsibility:** External integrations and caching
-
-**Components:**
-
-#### 5.1 LLM Client
-- OpenAI GPT-4.1 integration
-- Retry logic with exponential backoff
-- Response parsing
-- Structured output support
-
-#### 5.2 Cache Service
-- File-based LLM response caching
-- TTL-based expiration
-- Cache key generation
+```mermaid
+classDiagram
+    class KnowledgeBase {
+        +Dict source_types
+        +get_all_sow_types()
+        +get_required_fields(type)
+        +get_display_name(type)
+        +create_model(type)
+    }
+    
+    class SOWModelFactory {
+        +create_model(kb, type)
+        +validate_fields(data, type)
+    }
+    
+    class AgentExtractionResult {
+        +str case_id
+        +Dict account_holder
+        +List~ExtractedSource~ sources
+        +List follow_up_questions
+        +calculate_summary()
+        +to_output_json()
+    }
+    
+    class ExtractedSource {
+        +str source_type
+        +str source_id
+        +str description
+        +Dict extracted_fields
+        +List missing_fields
+        +float completeness_score
+    }
+    
+    KnowledgeBase --> SOWModelFactory
+    SOWModelFactory --> AgentExtractionResult
+    AgentExtractionResult --> ExtractedSource
+```
 
 **Key Files:**
-- `llm_client.py` - OpenAI client wrapper
-- `cache_service.py` - Caching implementation
-- `SERVICES.md`
+- `kb_models.py` - KB-driven dynamic models
+- `output_schema.py` - Output JSON schema
+- `MODELS.md` - Documentation
 
-**Design Patterns:**
-- Adapter pattern (OpenAI API wrapper)
-- Cache-aside pattern
+### 4. Service Layer (`services/`)
 
-### 6. Utility Layer (`utils/`)
+**Responsibility:** External integrations
 
-**Responsibility:** Helper functions
+```mermaid
+flowchart LR
+    subgraph LLMClient["llm_client.py"]
+        OpenAI["OpenAI API"]
+        Retry["Retry Logic\n(exponential backoff)"]
+        Parse["Response Parsing"]
+    end
+    
+    subgraph CacheService["cache_service.py"]
+        Hash["Prompt Hashing"]
+        Store["File Storage\n(.cache/)"]
+        TTL["TTL Management"]
+    end
+    
+    subgraph DocParser["document_parser.py"]
+        DOCX["python-docx"]
+        Mammoth["mammoth\n(HTML preview)"]
+        Text["Text Extraction"]
+    end
+    
+    LLMClient <--> CacheService
+```
 
-**Components:**
-- Input validation
-- Output formatting
-- Currency formatting
-- Completeness calculation
+### 5. Configuration Layer (`config/`)
 
-**Key Files:**
-- `validators.py`
-- `formatters.py`
-- `UTILS.md`
+**Responsibility:** Application settings
+
+```mermaid
+flowchart TB
+    subgraph Config["config/"]
+        Settings["settings.py\n(Pydantic Settings)"]
+        Prompts["prompts.py\n(LLM Templates)"]
+    end
+    
+    subgraph Env[".env"]
+        API["OPENAI_API_KEY"]
+        Model["LLM_MODEL"]
+        Temp["LLM_TEMPERATURE"]
+        Cache["CACHE_ENABLED"]
+    end
+    
+    Env --> Settings
+    Settings --> App["Application"]
+    Prompts --> Agent["ReasoningAgent"]
+```
 
 ## Data Flow
 
 ### Single File Extraction
 
-```
-1. User uploads .docx file
-   ↓
-2. DocumentParser extracts text
-   ↓
-3. LLMClient sends to GPT-4.1 (with caching)
-   ↓
-4. FieldExtractor calculates per-field confidence
-   ↓
-5. ChainResolver traces inheritance/gift chains (if applicable)
-   ↓
-6. ExtractionOutput validated via Pydantic
-   ↓
-7. Results displayed in Streamlit UI
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant UI as Streamlit
+    participant P as DocumentParser
+    participant A as ReasoningAgent
+    participant KB as KnowledgeBase
+    participant LLM as GPT-4.1
+    participant C as Cache
+
+    U->>UI: Upload .docx
+    UI->>P: Parse document
+    P-->>UI: narrative text
+    
+    UI->>A: extract(narrative, case_id, on_step)
+    
+    A->>KB: get_all_sow_types()
+    KB-->>A: 11 types + fields
+    
+    A->>UI: on_step("Identifying sources...")
+    A->>C: Check cache
+    alt Cache hit
+        C-->>A: Cached response
+    else Cache miss
+        A->>LLM: Identify sources prompt
+        LLM-->>A: Source types
+        A->>C: Store in cache
+    end
+    
+    loop For each source
+        A->>UI: on_step("Extracting {type}...")
+        A->>LLM: Extract fields prompt
+        LLM-->>A: Structured fields
+        A->>A: Validate with Pydantic
+    end
+    
+    A->>A: Calculate completeness
+    A->>A: Generate follow-ups
+    A-->>UI: AgentExtractionResult
+    
+    UI->>U: Display results
 ```
 
 ### Batch Processing
 
-```
-1. User uploads multiple .docx files
-   ↓
-2. For each file (with progress tracking):
-   - Run single file extraction pipeline
-   - Cache intermediate results
-   ↓
-3. Aggregate all results
-   ↓
-4. Display batch summary + individual results
+```mermaid
+flowchart TB
+    Upload["Upload Multiple Files"]
+    
+    subgraph ForEach["For Each File"]
+        Status["st.status spinner"]
+        Parse["Parse .docx"]
+        Extract["Agent.extract()"]
+        Store["Store result"]
+        
+        Status --> Parse --> Extract --> Store
+    end
+    
+    Upload --> ForEach
+    ForEach --> Tabs["Tabbed Results View"]
+    Tabs --> Export["Export All"]
 ```
 
 ## Caching Strategy
 
-### File-Based Cache
-
-**Cache Location:** `.cache/` directory
-
-**Cache Structure:**
-```
-.cache/
-├── llm_responses/
-│   ├── {hash_of_prompt}.json
-│   └── {hash_of_prompt}.json
-└── metadata.json
-```
-
-**Cache Key Generation:**
-```python
-cache_key = hashlib.sha256(
-    f"{prompt}:{model}:{temperature}".encode()
-).hexdigest()
-```
-
-**TTL Management:**
-- Default: 24 hours
-- Configurable via `CACHE_TTL_HOURS`
-- Cleanup on application start
-
-**Benefits:**
-- No external dependencies (Redis not required)
-- Easy debugging (readable JSON files)
-- Portable across environments
-
-## Confidence Scoring
-
-### Three-Tier System
-
-**High Confidence (0.8-1.0):**
-- Information explicitly stated
-- All required fields present
-- No ambiguity
-
-**Medium Confidence (0.5-0.79):**
-- Information partially stated or implied
-- Some required fields missing
-- Minor ambiguities
-
-**Low Confidence (0.0-0.49):**
-- Information vague or uncertain
-- Many required fields missing
-- Significant ambiguities
-
-### Calculation
-
-```python
-completeness_score = (
-    fields_present / required_fields_total
-) * confidence_adjustment
+```mermaid
+flowchart TB
+    Request["LLM Request"]
+    
+    Hash["Generate Cache Key\nsha256(prompt + model + temp)"]
+    
+    Check{"Cache\nExists?"}
+    
+    subgraph Hit["Cache Hit"]
+        Load["Load from .cache/"]
+        Return1["Return cached response"]
+    end
+    
+    subgraph Miss["Cache Miss"]
+        Call["Call OpenAI API"]
+        Save["Save to .cache/"]
+        Return2["Return fresh response"]
+    end
+    
+    Request --> Hash --> Check
+    Check -->|Yes| Hit
+    Check -->|No| Miss
 ```
 
-Where `confidence_adjustment` factors in:
-- Explicitness of information
-- Consistency across narrative
-- Presence of supporting details
+**Cache Location:** `.cache/llm_responses/`
 
-## Chain Resolution
+**TTL Management:** Configurable via `CACHE_TTL_HOURS` (default: 24)
 
-### Inheritance Chain Example
+## Completeness Scoring
 
-```
-Client inherited from Father
-  ↓
-Father inherited from Grandfather
-  ↓
-Grandfather earned via Business Sale
-  ↓
-Ultimate Source: Sale of Business
-```
-
-### Gift Chain Example
-
-```
-Client received gift from Uncle
-  ↓
-Uncle's source: Employment Income
-  ↓
-Ultimate Source: Employment Income
+```mermaid
+flowchart LR
+    subgraph Input["Extracted Source"]
+        Fields["extracted_fields dict"]
+        Type["source_type"]
+    end
+    
+    subgraph KB["Knowledge Base"]
+        Required["required_fields for type"]
+    end
+    
+    subgraph Calc["Calculation"]
+        Count["Count non-null fields"]
+        Total["Total required fields"]
+        Score["completeness_score =\nfilled / total"]
+    end
+    
+    Input --> Calc
+    KB --> Calc
+    Calc --> Output["0.0 - 1.0 score"]
 ```
 
 ## Error Handling
 
-### Levels
-
-1. **Input Validation:** Validate .docx files before processing
-2. **Parsing Errors:** Handle corrupted documents gracefully
-3. **API Errors:** Retry with exponential backoff
-4. **Response Validation:** Validate LLM output against schema
-5. **User Feedback:** Clear error messages in UI
+```mermaid
+flowchart TB
+    subgraph Errors["Error Types"]
+        Input["Input Errors\n(invalid files)"]
+        Parse["Parse Errors\n(corrupted .docx)"]
+        API["API Errors\n(rate limits, timeouts)"]
+        Valid["Validation Errors\n(schema mismatch)"]
+    end
+    
+    subgraph Handling["Handling Strategy"]
+        Validate["Validate early"]
+        Retry["Retry with backoff"]
+        Graceful["Graceful degradation"]
+        Log["Log for debugging"]
+    end
+    
+    Input --> Validate
+    Parse --> Graceful
+    API --> Retry
+    Valid --> Log
+```
 
 ### Retry Strategy
 
@@ -328,100 +384,75 @@ Ultimate Source: Employment Income
 )
 ```
 
-## Performance Optimization
-
-### 1. LLM Response Caching
-- Avoids redundant API calls
-- Reduces cost and latency
-- File-based (no external DB required)
-
-### 2. Batch Processing
-- Process multiple files in sequence
-- Progress tracking for user feedback
-- Reuse extractor instance
-
-### 3. Lazy Loading
-- Load training data only when needed
-- Stream large documents
-
-## Security Considerations
-
-### 1. API Key Management
-- Stored in `.env` file (not committed)
-- Validated on startup
-- No hardcoding
-
-### 2. File Upload Validation
-- File type validation (.docx only)
-- File size limits
-- Malware scanning (future enhancement)
-
-### 3. Data Privacy
-- No persistent storage of client data
-- Temporary files cleaned up
-- Cache can be disabled
-
-## Scalability
-
-### Current Limits
-- Single-threaded processing
-- File-based caching
-- Local file uploads
-
-### Future Enhancements
-- **Redis Caching:** For distributed deployments
-- **Async Processing:** Parallel file processing
-- **Cloud Storage:** S3/Azure Blob integration
-- **Database:** Persistent storage of extractions
-- **API Mode:** REST API for programmatic access
-
 ## Testing Strategy
 
-See [tests/TESTS.md](../tests/TESTS.md) for comprehensive testing documentation.
+```mermaid
+flowchart TB
+    subgraph Tests["Test Suite (68 tests)"]
+        Agent["test_reasoning_agent.py\n26 tests"]
+        KB["test_knowledge_base.py\n8 tests"]
+        Parser["test_document_parser.py\n5 tests"]
+        Models["test_models.py\n10 tests"]
+        Other["Other tests\n19 tests"]
+    end
+    
+    subgraph Data["Test Data"]
+        Training["training_data/\n10 cases"]
+        Holdout["holdout_data/\n5 cases"]
+    end
+    
+    Training --> Agent
+    Data --> Tests
+```
 
-**Coverage Targets:**
-- Unit tests: 90%+
-- Integration tests: All training cases
-- Edge cases: All holdout cases
+**Run Tests:**
+```bash
+pytest -v                           # All tests
+pytest tests/test_reasoning_agent.py -v  # Agent tests
+pytest --cov=. --cov-report=html    # Coverage report
+```
 
 ## Deployment
 
 ### Local Development
+
 ```bash
-# 1. Install dependencies
+# Setup
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-
-# 2. Configure environment
 cp .env.example .env
-# Edit .env with API keys
 
-# 3. Run application
+# Run
 streamlit run app.py
 ```
 
-### Production (Future)
-- Docker containerization
-- Cloud deployment (AWS/Azure/GCP)
-- CI/CD pipeline
-- Monitoring and logging
+### Docker (Optional)
+
+```dockerfile
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY . .
+EXPOSE 8501
+CMD ["streamlit", "run", "app.py"]
+```
+
+## Security Considerations
+
+| Concern | Mitigation |
+|---------|------------|
+| API Key exposure | `.env` file, not committed |
+| File upload attacks | Type validation, size limits |
+| Data privacy | No persistent storage, cache clearable |
+| LLM prompt injection | Input sanitization |
 
 ## Related Documentation
 
-- [config/CONFIG.md](../config/CONFIG.md) - Configuration details
-- [extractor/EXTRACTOR.md](../extractor/EXTRACTOR.md) - Extraction logic
+- [SOLUTION_README.md](../SOLUTION_README.md) - Solution overview
+- [agents/AGENTS.md](../agents/AGENTS.md) - Agent implementation
 - [models/MODELS.md](../models/MODELS.md) - Data models
 - [services/SERVICES.md](../services/SERVICES.md) - Service layer
-- [utils/UTILS.MD](../utils/UTILS.md) - Utilities
+- [config/CONFIG.md](../config/CONFIG.md) - Configuration
 - [tests/TESTS.md](../tests/TESTS.md) - Testing strategy
-
-## Appendix: Component Diagrams
-
-Individual component diagrams are available in [component_diagrams/](./component_diagrams/):
-
-- `extraction_pipeline.excalidraw` - Detailed extraction flow
-- `llm_interaction.excalidraw` - LLM client architecture
-- `caching_strategy.excalidraw` - Cache implementation
-- `confidence_scoring.excalidraw` - Confidence calculation
-- `chain_resolution.excalidraw` - Chain tracing logic
-
-*(Open .excalidraw files in Excalidraw for interactive viewing)*
