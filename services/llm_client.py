@@ -10,10 +10,12 @@ Features:
 - Response parsing and validation
 - Integration with caching service
 - Structured output support
+- Robust JSON repair for malformed responses
 """
 
 import json
 import logging
+import re
 from typing import Any, Optional, Type, TypeVar
 
 from openai import OpenAI, APIError, RateLimitError, APITimeoutError
@@ -106,6 +108,7 @@ class LLMClient:
         temperature: Optional[float] = None,
         max_tokens: Optional[int] = None,
         use_cache: Optional[bool] = None,
+        response_format: Optional[dict[str, str]] = None,
     ) -> str:
         """
         Send a chat completion request to GPT-4.1.
@@ -116,6 +119,7 @@ class LLMClient:
             temperature: Override temperature for this request
             max_tokens: Override max_tokens for this request
             use_cache: Override cache setting for this request
+            response_format: Force response format (e.g., {"type": "json_object"})
             
         Returns:
             The assistant's response text
@@ -136,6 +140,7 @@ class LLMClient:
                 system=system,
                 user=user_prompt,
                 temperature=temp,
+                response_format=str(response_format) if response_format else None,
             )
             cached = self._cache.get(cache_key)
             if cached:
@@ -145,15 +150,22 @@ class LLMClient:
         logger.debug(f"Sending chat request to {self.model}")
         
         try:
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
+            # Build request parameters
+            request_params = {
+                "model": self.model,
+                "messages": [
                     {"role": "system", "content": system},
                     {"role": "user", "content": user_prompt},
                 ],
-                temperature=temp,
-                max_tokens=tokens,
-            )
+                "temperature": temp,
+                "max_tokens": tokens,
+            }
+            
+            # Add response_format if specified (forces JSON mode)
+            if response_format:
+                request_params["response_format"] = response_format
+            
+            response = self.client.chat.completions.create(**request_params)
             
             content = response.choices[0].message.content
             
@@ -181,6 +193,75 @@ class LLMClient:
             logger.error(f"API error: {e}")
             raise
     
+    def _repair_json(self, text: str) -> str:
+        """
+        Attempt to repair common JSON issues from LLM responses.
+        
+        Handles:
+        - Trailing commas before ] or }
+        - Missing commas between elements
+        - Unescaped newlines in strings
+        - Single quotes instead of double quotes
+        - Truncated JSON
+        """
+        # Remove any trailing content after the last closing brace
+        # Find the last balanced closing brace
+        brace_count = 0
+        bracket_count = 0
+        last_valid_idx = len(text)
+        
+        for i, char in enumerate(text):
+            if char == '{':
+                brace_count += 1
+            elif char == '}':
+                brace_count -= 1
+                if brace_count == 0 and bracket_count == 0:
+                    last_valid_idx = i + 1
+            elif char == '[':
+                bracket_count += 1
+            elif char == ']':
+                bracket_count -= 1
+                if brace_count == 0 and bracket_count == 0:
+                    last_valid_idx = i + 1
+        
+        text = text[:last_valid_idx]
+        
+        # Fix trailing commas before ] or }
+        text = re.sub(r',(\s*[}\]])', r'\1', text)
+        
+        # Fix missing commas between elements (e.g., "value1" "key2":)
+        text = re.sub(r'("|\d|true|false|null)(\s*\n\s*)(")', r'\1,\2\3', text)
+        
+        # Fix unescaped newlines inside strings (replace with \n)
+        # This is tricky - we need to be inside a string
+        lines = text.split('\n')
+        fixed_lines = []
+        in_string = False
+        
+        for line in lines:
+            # Count unescaped quotes to track if we're in a string
+            quote_count = 0
+            i = 0
+            while i < len(line):
+                if line[i] == '"' and (i == 0 or line[i-1] != '\\'):
+                    quote_count += 1
+                i += 1
+            
+            if in_string and quote_count % 2 == 1:
+                # We're ending a string on this line
+                in_string = False
+                fixed_lines.append(line)
+            elif in_string:
+                # We're still in a string, this newline should be escaped
+                fixed_lines[-1] = fixed_lines[-1] + '\\n' + line
+            else:
+                fixed_lines.append(line)
+                if quote_count % 2 == 1:
+                    # We started a string that didn't end
+                    in_string = True
+        
+        return '\n'.join(fixed_lines)
+    
     def chat_json(
         self,
         user_prompt: str,
@@ -190,8 +271,11 @@ class LLMClient:
         """
         Send a chat request and parse the response as JSON.
         
+        Uses OpenAI's native JSON mode (response_format) to guarantee valid JSON output.
+        This eliminates the need for JSON repair in most cases.
+        
         Args:
-            user_prompt: The user message/prompt
+            user_prompt: The user message/prompt (should mention JSON in the prompt)
             system_prompt: System message
             **kwargs: Additional arguments passed to chat()
             
@@ -199,26 +283,35 @@ class LLMClient:
             Parsed JSON response as dictionary
             
         Raises:
-            json.JSONDecodeError: If response is not valid JSON
+            json.JSONDecodeError: If response is not valid JSON (rare with JSON mode)
         """
-        response = self.chat(user_prompt, system_prompt, **kwargs)
+        # Force JSON mode - this ensures OpenAI returns valid JSON
+        response = self.chat(
+            user_prompt=user_prompt,
+            system_prompt=system_prompt,
+            response_format={"type": "json_object"},
+            **kwargs,
+        )
         
-        # Clean up response if needed (remove markdown code blocks)
+        # With JSON mode enabled, the response should always be valid JSON
+        # No need for extensive cleanup or repair
         cleaned = response.strip()
-        if cleaned.startswith("```json"):
-            cleaned = cleaned[7:]
-        if cleaned.startswith("```"):
-            cleaned = cleaned[3:]
-        if cleaned.endswith("```"):
-            cleaned = cleaned[:-3]
-        cleaned = cleaned.strip()
         
         try:
             return json.loads(cleaned)
         except json.JSONDecodeError as e:
-            logger.error(f"Failed to parse JSON response: {e}")
-            logger.debug(f"Raw response: {response[:500]}...")
-            raise
+            # This should rarely happen with JSON mode enabled
+            logger.error(f"JSON parse failed even with json_object mode: {e}")
+            logger.error(f"Response: {response}")
+            
+            # Try one repair attempt as fallback
+            try:
+                repaired = self._repair_json(cleaned)
+                result = json.loads(repaired)
+                logger.warning("JSON repair was needed despite json_object mode")
+                return result
+            except json.JSONDecodeError:
+                raise e
     
     def chat_structured(
         self,

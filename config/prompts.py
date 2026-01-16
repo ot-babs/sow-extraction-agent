@@ -11,12 +11,84 @@ Prompts are designed for:
 Prompt Engineering Strategy:
 1. Clear role definition (compliance analyst)
 2. Structured output format (JSON)
-3. Explicit field requirements per SOW type
+3. Explicit field requirements per SOW type loaded from knowledge_base
 4. Chain-of-thought reasoning for complex cases
 5. Confidence scoring instructions
 """
 
+import json
+from pathlib import Path
 from typing import Any
+
+# Load SOW requirements from knowledge base
+_KNOWLEDGE_BASE_DIR = Path(__file__).parent.parent / "knowledge_base"
+_SOW_REQUIREMENTS_PATH = _KNOWLEDGE_BASE_DIR / "sow_requirements.json"
+
+def _load_sow_requirements() -> dict[str, Any]:
+    """Load the SOW requirements from the knowledge base."""
+    try:
+        with open(_SOW_REQUIREMENTS_PATH, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        # Fallback if file doesn't exist (for testing)
+        return {"source_of_wealth_types": {}}
+
+SOW_REQUIREMENTS = _load_sow_requirements()
+
+
+def get_field_requirements_text(sow_type: str) -> str:
+    """
+    Generate a formatted text describing required fields for a SOW type.
+    
+    Args:
+        sow_type: The SOW type (e.g., "employment_income")
+        
+    Returns:
+        Formatted text listing all required fields with descriptions and examples
+    """
+    sow_types = SOW_REQUIREMENTS.get("source_of_wealth_types", {})
+    type_info = sow_types.get(sow_type, {})
+    
+    if not type_info:
+        return f"## {sow_type}\nNo field requirements found."
+    
+    required_fields = type_info.get("required_fields", {})
+    display_name = type_info.get("display_name", sow_type)
+    description = type_info.get("description", "")
+    
+    lines = [
+        f"### {display_name}",
+        f"{description}",
+        "",
+        "**Required Fields:**",
+    ]
+    
+    for field_name, field_info in required_fields.items():
+        field_desc = field_info.get("description", "")
+        examples = field_info.get("examples", [])
+        
+        lines.append(f"- **{field_name}**: {field_desc}")
+        if examples:
+            examples_str = ", ".join([f'"{ex}"' for ex in examples[:3]])
+            lines.append(f"  Examples: {examples_str}")
+    
+    return "\n".join(lines)
+
+
+def get_all_field_requirements_text() -> str:
+    """
+    Generate formatted text for all SOW type field requirements.
+    
+    Returns:
+        Complete field requirements for all 11 SOW types
+    """
+    sow_types = SOW_REQUIREMENTS.get("source_of_wealth_types", {})
+    
+    sections = []
+    for sow_type in sow_types.keys():
+        sections.append(get_field_requirements_text(sow_type))
+    
+    return "\n\n".join(sections)
 
 # =============================================================================
 # System Prompt
@@ -95,7 +167,7 @@ EXTRACTION_PROMPT = """Analyze the following Source of Wealth narrative and extr
       ],
       "completeness_score": 0.0 to 1.0,
       "field_confidences": {{
-        // Per-field confidence scores
+        // Per-field confidence scores (each between 0.0 and 1.0)
       }}
     }}
   ],
@@ -103,7 +175,7 @@ EXTRACTION_PROMPT = """Analyze the following Source of Wealth narrative and extr
     "total_sources_identified": number,
     "fully_complete_sources": number,
     "sources_with_missing_fields": number,
-    "overall_completeness_score": 0.0 to 1.0
+    "overall_completeness_score": 0.0 to 1.0 (decimal between 0 and 1, NOT percentage)
   }},
   "recommended_follow_up_questions": [
     "Question to gather missing information"
@@ -113,47 +185,38 @@ EXTRACTION_PROMPT = """Analyze the following Source of Wealth narrative and extr
 
 ## REQUIRED FIELDS BY SOW TYPE:
 
-### employment_income
-- employer_name, job_title, employment_start_date, employment_end_date, annual_compensation, country_of_employment
-
-### business_income
-- business_name, nature_of_business, ownership_percentage, annual_income_from_business, ownership_start_date, how_business_acquired
-
-### business_dividends
-- company_name, shareholding_percentage, dividend_amount, period_received, how_shares_acquired
-
-### sale_of_business
-- business_name, nature_of_business, ownership_percentage_sold, sale_date, sale_proceeds, buyer_identity, how_business_originally_acquired
-
-### sale_of_asset
-- asset_description, original_acquisition_method, original_acquisition_date, sale_date, sale_proceeds, buyer_identity
-
-### sale_of_property
-- property_address, property_type, original_acquisition_method, original_acquisition_date, original_purchase_price, sale_date, sale_proceeds
-
-### inheritance
-- deceased_name, relationship_to_deceased, date_of_death, amount_inherited, nature_of_inherited_assets, original_source_of_deceased_wealth
-
-### gift
-- donor_name, relationship_to_donor, gift_date, gift_value, donor_source_of_wealth, reason_for_gift
-
-### divorce_settlement
-- former_spouse_name, settlement_date, settlement_amount, court_jurisdiction, duration_of_marriage
-
-### lottery_winnings
-- lottery_name, win_date, gross_amount_won, country_of_win
-
-### insurance_payout
-- insurance_provider, policy_type, claim_event_description, payout_date, payout_amount
+{get_all_field_requirements_text()}
 
 ## INSTRUCTIONS:
 1. Read the narrative carefully
 2. Identify ALL sources of wealth mentioned
 3. For each source, extract all available fields
-4. Calculate completeness_score = (filled_fields / required_fields)
+4. Calculate completeness_score as a decimal between 0.0 and 1.0 (e.g., 0.75 for 75% complete, NOT 75 or 3.75 out of 5)
+   - Formula: completeness_score = (number_of_filled_fields / total_required_fields)
+   - Example: If 6 out of 8 fields are filled, completeness_score = 0.75
 5. List missing_fields with reasons
 6. Generate specific follow-up questions
 7. For inheritance/gift, trace the source chain if mentioned
+
+## KEY CONSIDERATIONS:
+
+### Source Chains (CRITICAL)
+Some sources require tracing back the original source of funds:
+- **Inheritance**: MUST explain how the deceased accumulated their wealth (check original_source_of_deceased_wealth field)
+- **Gift**: MUST explain the donor's source of wealth (check donor_source_of_wealth field)
+- **Divorce**: May need to understand former spouse's wealth origin
+
+### Nested Sources
+Some sources can generate ongoing income:
+- Inherited business → Ongoing dividends
+- Divorce settlement → Property purchase → Property sale
+
+### Deduplication
+Same entity may appear multiple times:
+- Business income (salary) + Business dividends from same company
+- Multiple properties in a portfolio
+
+CRITICAL: completeness_score MUST be between 0.0 and 1.0 (decimal format, not percentage or out-of-5 rating)
 
 Respond with ONLY the JSON output, no additional text."""
 

@@ -30,6 +30,7 @@ from models.output_schema import (
     SourceOfWealth,
     Summary,
     ExtractionOutput,
+    AgenticExtractionOutput,
     Complexity,
     AccountHolderType,
 )
@@ -62,6 +63,7 @@ __all__ = [
     "SourceOfWealth",
     "Summary",
     "ExtractionOutput",
+    "AgenticExtractionOutput",
     "Complexity",
     "AccountHolderType",
     # Confidence

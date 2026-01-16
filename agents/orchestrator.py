@@ -18,7 +18,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
 
 from config import get_settings
-from models import ExtractionOutput, SourceOfWealth, MissingField, Confidence
+from models import AgenticExtractionOutput, SourceOfWealth, MissingField, ConfidenceLevel
 from agents.state import ExtractionState, AgentState
 from agents.sow_agents import AGENT_REGISTRY, get_agent_for_type
 from agents.base_agent import ExtractionResult
@@ -76,7 +76,7 @@ class ExtractionOrchestrator:
         self,
         narrative: str,
         case_id: Optional[str] = None,
-    ) -> ExtractionOutput:
+    ) -> AgenticExtractionOutput:
         """
         Main extraction entry point.
         
@@ -85,7 +85,7 @@ class ExtractionOrchestrator:
             case_id: Optional case identifier
             
         Returns:
-            Complete ExtractionOutput with all identified sources
+            Complete AgenticExtractionOutput with all identified sources
         """
         start_time = datetime.now()
         case_id = case_id or f"CASE_{start_time.strftime('%Y%m%d_%H%M%S')}"
@@ -97,10 +97,10 @@ class ExtractionOrchestrator:
         logger.info(f"Identified {len(identified_sources)} potential sources")
         
         if not identified_sources:
-            return ExtractionOutput(
+            return AgenticExtractionOutput(
                 case_id=case_id,
                 sources=[],
-                overall_confidence=Confidence.LOW,
+                overall_confidence=ConfidenceLevel.LOW.value,
                 missing_fields=[MissingField(
                     field_name="sources",
                     source_id="NARRATIVE",
@@ -139,10 +139,10 @@ class ExtractionOrchestrator:
         overall_confidence = self._calculate_overall_confidence(extraction_results)
         
         # Build final output
-        output = ExtractionOutput(
+        output = AgenticExtractionOutput(
             case_id=case_id,
             sources=sources,
-            overall_confidence=overall_confidence,
+            overall_confidence=overall_confidence.value,
             missing_fields=all_missing_fields,
             extraction_notes=[
                 f"Extracted {len(sources)} sources in {(datetime.now() - start_time).total_seconds():.2f}s",
@@ -284,32 +284,46 @@ For each source, determine its type from the available types.
     ) -> SourceOfWealth:
         """Convert an ExtractionResult to a SourceOfWealth model object."""
         from models.sow_types import SOWType
+        from models import MissingField
         
         # Map confidence score to enum
         avg_confidence = sum(result.confidence_scores.values()) / max(len(result.confidence_scores), 1)
         if avg_confidence >= 0.8:
-            confidence = Confidence.HIGH
+            confidence = ConfidenceLevel.HIGH
         elif avg_confidence >= 0.5:
-            confidence = Confidence.MEDIUM
+            confidence = ConfidenceLevel.MEDIUM
         else:
-            confidence = Confidence.LOW
+            confidence = ConfidenceLevel.LOW
+        
+        # Convert missing fields to MissingField objects
+        missing_fields = []
+        for mf in result.missing_fields:
+            if isinstance(mf, dict):
+                missing_fields.append(MissingField(
+                    field_name=mf.get("field_name", "unknown"),
+                    reason=mf.get("reason", "Not specified")
+                ))
+            else:
+                missing_fields.append(mf)
         
         return SourceOfWealth(
             source_id=source_id,
-            source_type=SOWType(result.source_type),
+            source_type=result.source_type,
             description=result.description,
-            confidence=confidence,
+            confidence=confidence.value,
             extracted_fields=result.extracted_fields,
+            missing_fields=missing_fields,
             origin_chain=result.origin_trace,
+            completeness_score=result.completeness_score,
         )
     
     def _calculate_overall_confidence(
         self,
         results: list[ExtractionResult],
-    ) -> Confidence:
+    ) -> ConfidenceLevel:
         """Calculate overall extraction confidence."""
         if not results:
-            return Confidence.LOW
+            return ConfidenceLevel.LOW
         
         # Average of all completeness scores
         avg_completeness = sum(r.completeness_score for r in results) / len(results)
@@ -325,8 +339,8 @@ For each source, determine its type from the available types.
         combined = (avg_completeness + avg_confidence) / 2
         
         if combined >= 0.8:
-            return Confidence.HIGH
+            return ConfidenceLevel.HIGH
         elif combined >= 0.5:
-            return Confidence.MEDIUM
+            return ConfidenceLevel.MEDIUM
         else:
-            return Confidence.LOW
+            return ConfidenceLevel.LOW

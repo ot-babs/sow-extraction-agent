@@ -29,6 +29,7 @@ from utils import (
     format_confidence_badge,
     export_to_json,
 )
+from utils.knowledge_base_validator import KnowledgeBaseValidator
 
 # Try to import agentic components (optional)
 try:
@@ -92,6 +93,8 @@ def init_session_state():
         st.session_state.batch_results = []
     if "current_view" not in st.session_state:
         st.session_state.current_view = "single"
+    if "is_agentic_result" not in st.session_state:
+        st.session_state.is_agentic_result = False
 
 
 def render_sidebar():
@@ -210,15 +213,34 @@ def render_single_upload(options: dict):
             if extract_btn:
                 with st.spinner("Extracting Source of Wealth information..."):
                     try:
-                        extractor = SOWExtractor(
-                            use_cache=options["use_cache"],
-                            resolve_chains=options["resolve_chains"],
-                            calculate_confidence=options["calculate_confidence"],
-                        )
-                        
                         case_id = Path(uploaded_file.name).stem
-                        result = extractor.extract_from_text(narrative, case_id)
-                        st.session_state.extraction_result = result
+                        
+                        if options["extraction_mode"] == "agentic" and AGENTIC_AVAILABLE:
+                            # Use agentic extraction with parallel agents
+                            st.info("🤖 Using Agentic Extraction (Parallel + Chain-of-Thought)")
+                            
+                            orchestrator = ExtractionOrchestrator(
+                                max_workers=5,
+                                confidence_threshold=0.7,
+                                completeness_threshold=0.8,
+                            )
+                            
+                            result = orchestrator.extract(narrative, case_id)
+                            
+                            # Convert to legacy format for display compatibility
+                            st.session_state.extraction_result = result
+                            st.session_state.is_agentic_result = True
+                        else:
+                            # Use classic pipeline extraction
+                            extractor = SOWExtractor(
+                                use_cache=options["use_cache"],
+                                resolve_chains=options["resolve_chains"],
+                                calculate_confidence=options["calculate_confidence"],
+                            )
+                            
+                            result = extractor.extract_from_text(narrative, case_id)
+                            st.session_state.extraction_result = result
+                            st.session_state.is_agentic_result = False
                         
                         st.success("✅ Extraction complete!")
                         
@@ -231,7 +253,184 @@ def render_single_upload(options: dict):
     
     # Display results
     if st.session_state.extraction_result:
-        render_extraction_results(st.session_state.extraction_result)
+        if st.session_state.is_agentic_result:
+            render_agentic_results(st.session_state.extraction_result)
+        else:
+            render_extraction_results(st.session_state.extraction_result)
+
+
+def render_agentic_results(result):
+    """Render results from agentic extraction (AgenticExtractionOutput from agents)."""
+    st.divider()
+    st.header("📊 Agentic Extraction Results")
+    st.caption("🤖 Extracted using parallel agents with chain-of-thought reasoning")
+    
+    # Knowledge Base Validation (convert to ExtractionOutput format for validation)
+    validator = KnowledgeBaseValidator()
+    
+    # Show validation for each source
+    with st.expander("🔍 Knowledge Base Field Coverage", expanded=False):
+        for source in result.sources:
+            source_dict = {
+                "source_type": source.source_type if isinstance(source.source_type, str) else source.source_type.value,
+                "extracted_fields": source.extracted_fields or {}
+            }
+            validation = validator.validate_source(source_dict, source_dict["source_type"])
+            
+            coverage_pct = validation["coverage"] * 100
+            coverage_color = "🟢" if validation["valid"] else "🟡" if coverage_pct > 70 else "🔴"
+            
+            st.write(
+                f"{coverage_color} **{source.source_id}** ({source_dict['source_type']}): "
+                f"{validation['fields_present']}/{validation['total_required_fields']} fields "
+                f"({coverage_pct:.0f}% coverage)"
+            )
+            
+            if validation["missing_fields"]:
+                for field in validation["missing_fields"]:
+                    st.caption(f"  • Missing: **{field['field_name']}** - {field['description']}")
+    
+    # Summary metrics
+    col1, col2, col3, col4 = st.columns(4)
+    
+    with col1:
+        st.metric("Total Sources", len(result.sources))
+    
+    with col2:
+        # Count sources that have no missing fields (complete sources)
+        complete = sum(1 for s in result.sources if not s.missing_fields)
+        st.metric("Complete Sources", complete)
+    
+    with col3:
+        # Total missing fields across all sources
+        total_missing = sum(len(s.missing_fields) for s in result.sources)
+        st.metric("Missing Fields", total_missing)
+    
+    with col4:
+        # overall_confidence is now a string
+        confidence_val = result.overall_confidence if isinstance(result.overall_confidence, str) else result.overall_confidence.value
+        st.metric("Confidence", confidence_val.title())
+    
+    # Sources of Wealth
+    st.subheader("💰 Sources of Wealth")
+    
+    for source in result.sources:
+        render_agentic_source_card(source, result.missing_fields)
+    
+    # Origin chains
+    sources_with_chains = [s for s in result.sources if s.origin_chain]
+    if sources_with_chains:
+        st.subheader("🔗 Origin Chain Traces")
+        for source in sources_with_chains:
+            if source.origin_chain:
+                source_type_display = source.source_type if isinstance(source.source_type, str) else source.source_type.value
+                st.markdown(f"**{source.source_id} - {source_type_display}**")
+                for level in source.origin_chain:
+                    st.write(f"  └─ Level {level.get('level', '?')}: {level.get('description', level.get('source', 'N/A'))}")
+    
+    # Extraction notes
+    if result.extraction_notes:
+        st.subheader("📝 Extraction Notes")
+        for note in result.extraction_notes:
+            st.write(f"- {note}")
+    
+    # Export options
+    st.divider()
+    st.subheader("📥 Export")
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        # Build JSON export
+        export_data = {
+            "case_id": result.case_id,
+            "overall_confidence": result.overall_confidence if isinstance(result.overall_confidence, str) else result.overall_confidence.value,
+            "sources": [
+                {
+                    "source_id": s.source_id,
+                    "source_type": s.source_type if isinstance(s.source_type, str) else s.source_type.value,
+                    "description": s.description,
+                    "confidence": s.confidence if isinstance(s.confidence, str) else (s.confidence.value if s.confidence else None),
+                    "extracted_fields": s.extracted_fields,
+                    "origin_chain": s.origin_chain,
+                }
+                for s in result.sources
+            ],
+            "missing_fields": [
+                {"field_name": mf.field_name, "source_id": mf.source_id, "reason": mf.reason}
+                for mf in (result.missing_fields or [])
+            ],
+            "extraction_notes": result.extraction_notes,
+        }
+        json_str = json.dumps(export_data, indent=2)
+        st.download_button(
+            "⬇️ Download JSON",
+            json_str,
+            file_name=f"{result.case_id}_agentic_output.json",
+            mime="application/json",
+        )
+
+
+def render_agentic_source_card(source, all_missing_fields=None):
+    """Render a source card for agentic extraction results."""
+    from models import ConfidenceLevel
+    
+    # Get confidence as string
+    confidence_str = source.confidence if isinstance(source.confidence, str) else (source.confidence.value if source.confidence else "LOW")
+    
+    # Determine card style based on confidence
+    if confidence_str == "HIGH":
+        border_color = "#28a745"
+        icon = "✅"
+    elif confidence_str == "MEDIUM":
+        border_color = "#ffc107"
+        icon = "🔶"
+    else:
+        border_color = "#dc3545"
+        icon = "⚠️"
+    
+    # Get source type as string
+    source_type_str = source.source_type if isinstance(source.source_type, str) else source.source_type.value
+    
+    with st.container():
+        st.markdown(
+            f"""
+            <div style="border-left: 4px solid {border_color}; padding-left: 15px; margin: 10px 0;">
+            """,
+            unsafe_allow_html=True,
+        )
+        
+        # Header
+        header_col1, header_col2 = st.columns([3, 1])
+        with header_col1:
+            st.markdown(f"### {icon} {source.source_id}: {source_type_str.replace('_', ' ').title()}")
+        with header_col2:
+            st.markdown(f"**Confidence: {confidence_str.title()}**")
+        
+        st.caption(source.description)
+        
+        # Extracted fields
+        if source.extracted_fields:
+            st.markdown("**Extracted Fields:**")
+            for key, value in source.extracted_fields.items():
+                if key.startswith("_"):
+                    continue
+                display_value = value if value is not None else "*Not stated*"
+                st.write(f"- **{key.replace('_', ' ').title()}:** {display_value}")
+        
+        # Missing fields - use source.missing_fields directly (each source has its own)
+        if source.missing_fields:
+            st.markdown("**⚠️ Missing Fields:**")
+            for mf in source.missing_fields:
+                st.write(f"- {mf.field_name}: *{mf.reason}*")
+        
+        # Origin chain preview
+        if source.origin_chain:
+            st.markdown("**🔗 Origin Traced:**")
+            st.caption(f"{len(source.origin_chain)} levels traced to terminal source")
+        
+        st.markdown("</div>", unsafe_allow_html=True)
+        st.divider()
 
 
 def render_batch_upload(options: dict):
@@ -339,6 +538,27 @@ def render_extraction_results(result: ExtractionOutput):
     """Render the extraction results."""
     st.divider()
     st.header("📊 Extraction Results")
+    
+    # Knowledge Base Validation
+    validator = KnowledgeBaseValidator()
+    validation_result = validator.validate_extraction(result)
+    
+    # Show validation status
+    if not validation_result["overall_valid"]:
+        with st.expander("⚠️ Knowledge Base Validation - Missing Required Fields", expanded=False):
+            st.warning(
+                f"**{validation_result['partially_complete_sources']} of {validation_result['total_sources']} sources** "
+                f"are missing required fields from the knowledge base."
+            )
+            
+            missing_summary = validator.get_missing_fields_summary(validation_result)
+            for msg in missing_summary:
+                if msg.startswith("\n"):
+                    st.markdown(f"**{msg.strip()}**")
+                else:
+                    st.write(msg)
+    else:
+        st.success("✅ All required fields validated against knowledge base")
     
     # Summary metrics
     col1, col2, col3, col4 = st.columns(4)

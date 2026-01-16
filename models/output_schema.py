@@ -163,6 +163,16 @@ class SourceOfWealth(BaseModel):
         default=None,
         description="Risk flags for compliance review"
     )
+    
+    # Agentic extraction fields
+    confidence: Optional[str] = Field(
+        default=None,
+        description="Confidence level for this extraction (HIGH, MEDIUM, LOW)"
+    )
+    origin_chain: Optional[list[dict[str, Any]]] = Field(
+        default=None,
+        description="Chain of origin tracing for inheritance/gift sources"
+    )
 
 
 class Summary(BaseModel):
@@ -275,3 +285,38 @@ class ExtractionOutput(BaseModel):
             mode="json",
             exclude_none=True,
         )
+
+
+# =============================================================================
+# Agentic Extraction Output (for parallel agent extraction)
+# =============================================================================
+
+class AgenticExtractionOutput(BaseModel):
+    """
+    Output model for agentic (parallel agent) extraction.
+    
+    This is a simplified output format used by the ExtractionOrchestrator
+    when using parallel SOW agents with chain-of-thought reasoning.
+    """
+    
+    case_id: str = Field(description="Case identifier")
+    sources: list[SourceOfWealth] = Field(
+        default_factory=list,
+        description="List of extracted sources"
+    )
+    overall_confidence: str = Field(
+        default="LOW",
+        description="Overall confidence level (HIGH, MEDIUM, LOW)"
+    )
+    missing_fields: list[MissingField] = Field(
+        default_factory=list,
+        description="All missing fields across sources"
+    )
+    extraction_notes: list[str] = Field(
+        default_factory=list,
+        description="Notes from the extraction process"
+    )
+    
+    def to_json_dict(self) -> dict[str, Any]:
+        """Convert to JSON-serializable dictionary."""
+        return self.model_dump(mode="json", exclude_none=True)
