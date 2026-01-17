@@ -16,6 +16,9 @@ from config.prompts import (
     CONFIDENCE_PROMPT,
     get_extraction_prompt,
     get_field_prompt,
+    get_chain_prompt,
+    get_confidence_prompt,
+    get_field_description,
 )
 
 __all__ = [
@@ -28,4 +31,7 @@ __all__ = [
     "CONFIDENCE_PROMPT",
     "get_extraction_prompt",
     "get_field_prompt",
+    "get_chain_prompt",
+    "get_confidence_prompt",
+    "get_field_description",
 ]

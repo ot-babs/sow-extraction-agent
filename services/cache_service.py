@@ -129,6 +129,7 @@ class CacheService:
         system: str,
         user: str,
         temperature: float,
+        response_format: Optional[str] = None,
     ) -> str:
         """
         Generate a deterministic cache key for a request.
@@ -140,12 +141,13 @@ class CacheService:
             system: System prompt
             user: User prompt
             temperature: Temperature setting
+            response_format: Response format (e.g., "{'type': 'json_object'}")
             
         Returns:
             Hash string to use as cache key
         """
         # Combine all parameters that affect the response
-        content = f"{model}|{system}|{user}|{temperature}"
+        content = f"{model}|{system}|{user}|{temperature}|{response_format or ''}"
         
         # Create MD5 hash
         hash_obj = hashlib.md5(content.encode("utf-8"))
