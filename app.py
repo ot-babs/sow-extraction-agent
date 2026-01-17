@@ -419,20 +419,24 @@ def render_source_table(source):
         table_data = []
         for field_name, field_def in required_fields.items():
             value = source.extracted_fields.get(field_name)
+            confidence = source.field_confidences.get(field_name, 0.0)
             
             if value is not None and value != "":
                 status_mark = "✓"
                 display_value = str(value)
                 is_missing = False
+                conf_display = f"{confidence:.0%}" if confidence > 0 else "—"
             else:
                 status_mark = "✗"
                 display_value = "Missing"
                 is_missing = True
+                conf_display = "—"
             
             table_data.append({
                 "": status_mark,
                 "Field": field_name.replace("_", " ").title(),
                 "Value": display_value,
+                "Confidence": conf_display,
                 "_missing": is_missing
             })
         
@@ -448,9 +452,23 @@ def render_source_table(source):
                 return "color: #dc2626; font-style: italic; font-weight: 500"  # Red for missing
             return "color: #1e293b"
         
+        def style_confidence(val):
+            if val == "—":
+                return "color: #9ca3af"
+            try:
+                conf_val = int(val.replace("%", "")) / 100
+                if conf_val >= 0.8:
+                    return "color: #10b981; font-weight: 500"  # Green for high
+                elif conf_val >= 0.5:
+                    return "color: #f59e0b; font-weight: 500"  # Amber for medium
+                else:
+                    return "color: #dc2626; font-weight: 500"  # Red for low
+            except:
+                return "color: #9ca3af"
+        
         # Hide the _missing helper column
-        display_df = df[["" , "Field", "Value"]]
-        styled_df = display_df.style.map(style_status, subset=[""]).map(style_value, subset=["Value"])
+        display_df = df[["", "Field", "Value", "Confidence"]]
+        styled_df = display_df.style.map(style_status, subset=[""]).map(style_value, subset=["Value"]).map(style_confidence, subset=["Confidence"])
         
         st.dataframe(
             styled_df,
