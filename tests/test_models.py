@@ -22,7 +22,7 @@ from models.sow_types import (
     InsurancePayout,
 )
 from models.output_schema import ExtractionOutput, Metadata, SourceOfWealth
-from models.confidence import SourceConfidence, ExtractionConfidence
+from models.confidence import SourceConfidence, ExtractionConfidence, FieldConfidence, ConfidenceLevel
 
 
 class TestSOWTypeEnum:
@@ -197,32 +197,34 @@ class TestConfidenceModels:
     def test_source_confidence(self):
         """Test SourceConfidence model."""
         confidence = SourceConfidence(
-            field_name="employer_name",
-            confidence_score=0.9,
-            confidence_level="high",
-            reasoning="Explicitly stated in text"
+            source_id="SOW_001",
+            source_type="employment_income",
+            field_confidences=[],
+            overall_confidence=0.9,
+            overall_confidence_level=ConfidenceLevel.HIGH,
         )
         
-        assert confidence.confidence_score == 0.9
-        assert confidence.confidence_level == "high"
+        assert confidence.overall_confidence == 0.9
+        assert confidence.overall_confidence_level == ConfidenceLevel.HIGH
 
     def test_extraction_confidence(self):
         """Test ExtractionConfidence model."""
         confidence = ExtractionConfidence(
-            overall_confidence=0.85,
-            completeness_score=0.9,
-            field_confidences=[
+            case_id="TEST_001",
+            source_confidences=[
                 SourceConfidence(
-                    field_name="test",
-                    confidence_score=0.9,
-                    confidence_level="high",
-                    reasoning="Test"
+                    source_id="SOW_001",
+                    source_type="employment_income",
+                    field_confidences=[],
+                    overall_confidence=0.9,
+                    overall_confidence_level=ConfidenceLevel.HIGH,
                 )
-            ]
+            ],
+            overall_extraction_confidence=0.9,
         )
         
-        assert confidence.overall_confidence == 0.85
-        assert len(confidence.field_confidences) == 1
+        assert confidence.overall_extraction_confidence == 0.9
+        assert len(confidence.source_confidences) == 1
 
 
 class TestModelValidation:

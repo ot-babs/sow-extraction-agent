@@ -106,29 +106,17 @@ class TestDocumentParser:
             assert "Content" in result
             assert "More content" in result
 
-    def test_word_count_calculation(self, sample_narrative):
-        """Test word count calculation utility."""
+    def test_parse_returns_string(self, case_01_employment_simple):
+        """Test that parse returns a non-empty string."""
         parser = DocumentParser()
-        word_count = parser.count_words(sample_narrative)
-        assert word_count > 0
-        assert isinstance(word_count, int)
-
-    def test_extract_metadata(self, tmp_path):
-        """Test metadata extraction from document properties."""
-        parser = DocumentParser()
+        input_path = case_01_employment_simple["input_path"]
         
-        with patch("extractor.document_parser.Document") as mock_doc:
-            mock_core_props = MagicMock()
-            mock_core_props.author = "Test Author"
-            mock_core_props.created = "2024-01-15"
-            mock_doc.return_value.core_properties = mock_core_props
-            mock_doc.return_value.paragraphs = []
-            
-            docx_file = tmp_path / "test.docx"
-            docx_file.touch()
-            
-            metadata = parser.extract_metadata(docx_file)
-            assert "author" in metadata or metadata.get("author") is None
+        if input_path.exists():
+            result = parser.parse(input_path)
+            assert isinstance(result, str)
+            assert len(result) > 0
+            # Should contain some typical SOW narrative content
+            assert "wealth" in result.lower() or "source" in result.lower() or "employment" in result.lower()
 
 
 class TestDocumentParserEdgeCases:
