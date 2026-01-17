@@ -1,0 +1,80 @@
+{
+  "metadata": {
+    "case_id": "12",
+    "case_name": "Divorce Settlement + Property Sale + Employment",
+    "complexity": "edge",
+    "account_holder": {
+      "name": "Rebecca Hartley",
+      "type": "individual"
+    },
+    "total_stated_net_worth": 1300000.0,
+    "currency": "GBP"
+  },
+  "sources_of_wealth": [
+    {
+      "source_type": "divorce_settlement",
+      "source_id": "SOW_001",
+      "description": "Divorce settlement received from former spouse Daniel Hartley",
+      "extracted_fields": {
+        "former_spouse_name": "Daniel Hartley",
+        "settlement_date": null,
+        "settlement_amount": "\u00a31.2 million",
+        "court_jurisdiction": "Family Court in London",
+        "duration_of_marriage": "12 years"
+      },
+      "missing_fields": [
+        {
+          "field_name": "settlement_date",
+          "reason": "Not found in narrative"
+        }
+      ],
+      "completeness_score": 0.8
+    },
+    {
+      "source_type": "sale_of_property",
+      "source_id": "SOW_002",
+      "description": "Sale of a townhouse in Richmond, London in October 2023",
+      "extracted_fields": {
+        "property_address": "Richmond, London",
+        "property_type": "Residential - townhouse",
+        "original_acquisition_method": "Purchased",
+        "original_acquisition_date": "February 2020",
+        "original_purchase_price": "\u00a3450,000",
+        "sale_date": "October 2023",
+        "sale_proceeds": "\u00a3580,000"
+      },
+      "missing_fields": [],
+      "completeness_score": 1.0
+    },
+    {
+      "source_type": "employment_income",
+      "source_id": "SOW_003",
+      "description": "Current self-employment as a part-time interior design consultant",
+      "extracted_fields": {
+        "employer_name": "Self-employed as Interior Design Consultant",
+        "job_title": "Interior Design Consultant (part-time)",
+        "employment_start_date": "2020",
+        "employment_end_date": "Present",
+        "annual_compensation": "\u00a345,000",
+        "country_of_employment": null
+      },
+      "missing_fields": [
+        {
+          "field_name": "country_of_employment",
+          "reason": "Not found in narrative"
+        }
+      ],
+      "completeness_score": 0.8333333333333334
+    }
+  ],
+  "summary": {
+    "total_sources_identified": 3,
+    "fully_complete_sources": 1,
+    "sources_with_missing_fields": 2,
+    "overall_completeness_score": 0.8777777777777778
+  },
+  "recommended_follow_up_questions": [
+    "Regarding your Divorce Settlement: Could you please provide settlement date (e.g., July 2021)?",
+    "Regarding your Employment Income: Could you please provide country of employment (e.g., United Kingdom)?"
+  ]
+}

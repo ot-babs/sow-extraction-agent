@@ -1,0 +1,85 @@
+{
+  "metadata": {
+    "case_id": "10",
+    "case_name": "UAE Employment, UK Property, Indian Inheritance",
+    "complexity": "medium",
+    "account_holder": {
+      "name": "Dr. Amir Hassan",
+      "type": "individual"
+    },
+    "total_stated_net_worth": 3800000.0,
+    "currency": "GBP"
+  },
+  "sources_of_wealth": [
+    {
+      "source_type": "employment_income",
+      "source_id": "SOW_001",
+      "description": "Previous employment at Emirates Healthcare Group as Chief Medical Officer in Dubai, UAE (March 2015 - August 2023)",
+      "extracted_fields": {
+        "employer_name": "Emirates Healthcare Group",
+        "job_title": "Chief Medical Officer",
+        "employment_start_date": "March 2015",
+        "employment_end_date": "August 2023",
+        "annual_compensation": "\u00a3400,000",
+        "country_of_employment": "UAE"
+      },
+      "missing_fields": [],
+      "completeness_score": 1.0
+    },
+    {
+      "source_type": "sale_of_property",
+      "source_id": "SOW_002",
+      "description": "Ownership of a flat at 15 Wellington Court, Marylebone, London W1U 6QF, purchased in 2012 and currently retained as primary residence.",
+      "extracted_fields": {
+        "property_address": "15 Wellington Court, Marylebone, London W1U 6QF",
+        "property_type": null,
+        "original_acquisition_method": "Purchased",
+        "original_acquisition_date": "February 2012",
+        "original_purchase_price": "\u00a3480,000",
+        "sale_date": null,
+        "sale_proceeds": null
+      },
+      "missing_fields": [
+        {
+          "field_name": "property_type",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "sale_date",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "sale_proceeds",
+          "reason": "Not found in narrative"
+        }
+      ],
+      "completeness_score": 0.5714285714285714
+    },
+    {
+      "source_type": "inheritance",
+      "source_id": "SOW_003",
+      "description": "Inheritance from father Dr. Rashid Hassan, received in January 2023",
+      "extracted_fields": {
+        "deceased_name": "Dr. Rashid Hassan",
+        "relationship_to_deceased": "Father",
+        "date_of_death": "January 2023",
+        "amount_inherited": "INR 80 million (roughly \u00a3800,000 at the time)",
+        "nature_of_inherited_assets": "Cash savings, fixed deposits, and the proceeds from the sale of his clinic premises",
+        "original_source_of_deceased_wealth": "Deceased was a renowned surgeon who practiced privately for over 40 years"
+      },
+      "missing_fields": [],
+      "completeness_score": 1.0
+    }
+  ],
+  "summary": {
+    "total_sources_identified": 3,
+    "fully_complete_sources": 2,
+    "sources_with_missing_fields": 1,
+    "overall_completeness_score": 0.8571428571428571
+  },
+  "recommended_follow_up_questions": [
+    "Regarding your Sale of Property: Could you please provide property type (e.g., Residential - Primary home)?",
+    "Regarding your Sale of Property: Could you please provide sale date (e.g., August 2023)?",
+    "Regarding your Sale of Property: Could you please provide sale proceeds (e.g., \u00a3850,000)?"
+  ]
+}

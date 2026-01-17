@@ -1,0 +1,66 @@
+{
+  "metadata": {
+    "case_id": "09",
+    "case_name": "Inheritance: Business Shares & Dividends",
+    "complexity": "complex",
+    "account_holder": {
+      "name": "Victoria Palmer",
+      "type": "individual"
+    },
+    "total_stated_net_worth": 2600000.0,
+    "currency": "GBP"
+  },
+  "sources_of_wealth": [
+    {
+      "source_type": "inheritance",
+      "source_id": "SOW_001",
+      "description": "Inheritance of 60% shareholding in Palmer & Sons Logistics Ltd from uncle Charles Palmer",
+      "extracted_fields": {
+        "deceased_name": "Charles Palmer",
+        "relationship_to_deceased": "Uncle",
+        "date_of_death": "August 2019",
+        "amount_inherited": "60% shareholding in Palmer & Sons Logistics Ltd, valued at approximately \u00a31.8 million at the time of inheritance",
+        "nature_of_inherited_assets": "60% shareholding in Palmer & Sons Logistics Ltd",
+        "original_source_of_deceased_wealth": "Deceased built up Palmer & Sons Logistics Ltd from scratch over 25 years, starting in 1994"
+      },
+      "missing_fields": [],
+      "completeness_score": 1.0
+    },
+    {
+      "source_type": "inheritance",
+      "source_id": "SOW_002",
+      "description": "Inheritance of approximately \u00a3300,000 in cash and investment accounts from uncle's estate",
+      "extracted_fields": {
+        "deceased_name": "Charles Palmer",
+        "relationship_to_deceased": "Uncle",
+        "date_of_death": "August 2019",
+        "amount_inherited": "approximately \u00a3300,000",
+        "nature_of_inherited_assets": "cash and investment accounts",
+        "original_source_of_deceased_wealth": "Built up Palmer & Sons Logistics Ltd from scratch starting in 1994"
+      },
+      "missing_fields": [],
+      "completeness_score": 1.0
+    },
+    {
+      "source_type": "business_dividends",
+      "source_id": "SOW_003",
+      "description": "Dividend income from 60% shareholding in Palmer & Sons Logistics Ltd, received since inheriting shares in 2019.",
+      "extracted_fields": {
+        "company_name": "Palmer & Sons Logistics Ltd",
+        "shareholding_percentage": "60%",
+        "dividend_amount": "2020: \u00a395,000; 2021: \u00a3120,000; 2022: \u00a3140,000; 2023: \u00a3155,000",
+        "period_received": "2020-2023",
+        "how_shares_acquired": "Inherited from uncle in 2019"
+      },
+      "missing_fields": [],
+      "completeness_score": 1.0
+    }
+  ],
+  "summary": {
+    "total_sources_identified": 3,
+    "fully_complete_sources": 3,
+    "sources_with_missing_fields": 0,
+    "overall_completeness_score": 1.0
+  },
+  "recommended_follow_up_questions": []
+}

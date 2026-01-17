@@ -1,0 +1,167 @@
+{
+  "metadata": {
+    "case_id": "11",
+    "case_name": "Employment, Inheritance, Investments, Business Repayment",
+    "complexity": "complex",
+    "account_holder": {
+      "name": "Thomas Wright",
+      "type": "individual"
+    },
+    "total_stated_net_worth": 600000.0,
+    "currency": "GBP"
+  },
+  "sources_of_wealth": [
+    {
+      "source_type": "employment_income",
+      "source_id": "SOW_001",
+      "description": "Current employment at a bank in London",
+      "extracted_fields": {
+        "employer_name": null,
+        "job_title": null,
+        "employment_start_date": null,
+        "employment_end_date": "Present",
+        "annual_compensation": null,
+        "country_of_employment": "United Kingdom"
+      },
+      "missing_fields": [
+        {
+          "field_name": "employer_name",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "job_title",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "employment_start_date",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "annual_compensation",
+          "reason": "Not found in narrative"
+        }
+      ],
+      "completeness_score": 0.3333333333333333
+    },
+    {
+      "source_type": "inheritance",
+      "source_id": "SOW_002",
+      "description": "Inheritance from grandmother's estate",
+      "extracted_fields": {
+        "deceased_name": null,
+        "relationship_to_deceased": "Grandmother",
+        "date_of_death": null,
+        "amount_inherited": "\u00a3100,000",
+        "nature_of_inherited_assets": null,
+        "original_source_of_deceased_wealth": null
+      },
+      "missing_fields": [
+        {
+          "field_name": "deceased_name",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "date_of_death",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "nature_of_inherited_assets",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "original_source_of_deceased_wealth",
+          "reason": "Not found in narrative"
+        }
+      ],
+      "completeness_score": 0.3333333333333333
+    },
+    {
+      "source_type": "sale_of_asset",
+      "source_id": "SOW_003",
+      "description": "Sale of shares that the client had built up over time.",
+      "extracted_fields": {
+        "asset_description": "Shares",
+        "original_acquisition_method": null,
+        "original_acquisition_date": null,
+        "sale_date": null,
+        "sale_proceeds": null,
+        "buyer_identity": null
+      },
+      "missing_fields": [
+        {
+          "field_name": "original_acquisition_method",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "original_acquisition_date",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "sale_date",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "sale_proceeds",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "buyer_identity",
+          "reason": "Not found in narrative"
+        }
+      ],
+      "completeness_score": 0.16666666666666666
+    },
+    {
+      "source_type": "gift",
+      "source_id": "SOW_004",
+      "description": "Gift of approximately \u00a350,000 from a friend as a thank you for helping with his business.",
+      "extracted_fields": {
+        "donor_name": null,
+        "relationship_to_donor": "Friend",
+        "gift_date": null,
+        "gift_value": "\u00a350,000",
+        "donor_source_of_wealth": null,
+        "reason_for_gift": "Thank you for helping with his business"
+      },
+      "missing_fields": [
+        {
+          "field_name": "donor_name",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "gift_date",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "donor_source_of_wealth",
+          "reason": "Not found in narrative"
+        }
+      ],
+      "completeness_score": 0.5
+    }
+  ],
+  "summary": {
+    "total_sources_identified": 4,
+    "fully_complete_sources": 0,
+    "sources_with_missing_fields": 4,
+    "overall_completeness_score": 0.3333333333333333
+  },
+  "recommended_follow_up_questions": [
+    "Regarding your Employment Income: Could you please provide employer name (e.g., Barclays PLC)?",
+    "Regarding your Employment Income: Could you please provide job title (e.g., Chief Financial Officer)?",
+    "Regarding your Employment Income: Could you please provide employment start date (e.g., March 2015)?",
+    "Regarding your Employment Income: Could you please provide annual compensation (e.g., \u00a3150,000)?",
+    "Regarding your Inheritance: Could you please provide deceased name (e.g., John Smith (father))?",
+    "Regarding your Inheritance: Could you please provide date of death (e.g., March 2020)?",
+    "Regarding your Inheritance: Could you please provide nature of inherited assets (e.g., Cash and investments)?",
+    "Regarding your Inheritance: Could you please provide original source of deceased wealth (e.g., Deceased was a successful surgeon)?",
+    "Regarding your Sale of Asset: Could you please provide original acquisition method (e.g., Purchased over 10 years)?",
+    "Regarding your Sale of Asset: Could you please provide original acquisition date (e.g., Various dates 2010-2020)?",
+    "Regarding your Sale of Asset: Could you please provide sale date (e.g., June 2023)?",
+    "Regarding your Sale of Asset: Could you please provide sale proceeds (e.g., \u00a3500,000)?",
+    "Regarding your Sale of Asset: Could you please provide buyer identity (e.g., Sold via auction house)?",
+    "Regarding your Gift: Could you please provide donor name (e.g., William Jones (grandfather))?",
+    "Regarding your Gift: Could you please provide gift date (e.g., December 2022)?",
+    "Regarding your Gift: Could you please provide donor source of wealth (e.g., Donor's pension savings)?"
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "generated_at": "2026-01-17T10:16:23.922883",
+  "total_cases": 15,
+  "successful": 15,
+  "failed": 0,
+  "results": [
+    {
+      "case_id": "01",
+      "case_name": "case_01_employment_simple",
+      "sources_found": 2,
+      "completeness": 0.9166666666666667,
+      "output_file": "/Users/toyosi/Desktop/codes/wealth-agent/generated_outputs/case_01_employment_simple_output.json"
+    },
+    {
+      "case_id": "02",
+      "case_name": "case_02_property_sale",
+      "sources_found": 2,
+      "completeness": 0.5833333333333334,
+      "output_file": "/Users/toyosi/Desktop/codes/wealth-agent/generated_outputs/case_02_property_sale_output.json"
+    },
+    {
+      "case_id": "03",
+      "case_name": "case_03_employment_property",
+      "sources_found": 3,
+      "completeness": 0.9444444444444445,
+      "output_file": "/Users/toyosi/Desktop/codes/wealth-agent/generated_outputs/case_03_employment_property_output.json"
+    },
+    {
+      "case_id": "04",
+      "case_name": "case_04_inheritance_partial",
+      "sources_found": 4,
+      "completeness": 0.4464285714285714,
+      "output_file": "/Users/toyosi/Desktop/codes/wealth-agent/generated_outputs/case_04_inheritance_partial_output.json"
+    },
+    {
+      "case_id": "05",
+      "case_name": "case_05_business_income_dividends",
+      "sources_found": 2,
+      "completeness": 0.8333333333333333,
+      "output_file": "/Users/toyosi/Desktop/codes/wealth-agent/generated_outputs/case_05_business_income_dividends_output.json"
+    },
+    {
+      "case_id": "06",
+      "case_name": "case_06_multigenerational_gift",
+      "sources_found": 3,
+      "completeness": 0.746031746031746,
+      "output_file": "/Users/toyosi/Desktop/codes/wealth-agent/generated_outputs/case_06_multigenerational_gift_output.json"
+    },
+    {
+      "case_id": "07",
+      "case_name": "case_07_multiple_sources_hnw",
+      "sources_found": 6,
+      "completeness": 0.876984126984127,
+      "output_file": "/Users/toyosi/Desktop/codes/wealth-agent/generated_outputs/case_07_multiple_sources_hnw_output.json"
+    },
+    {
+      "case_id": "08",
+      "case_name": "case_08_joint_account",
+      "sources_found": 4,
+      "completeness": 0.8333333333333334,
+      "output_file": "/Users/toyosi/Desktop/codes/wealth-agent/generated_outputs/case_08_joint_account_output.json"
+    },
+    {
+      "case_id": "09",
+      "case_name": "case_09_nested_inheritance_dividends",
+      "sources_found": 3,
+      "completeness": 1.0,
+      "output_file": "/Users/toyosi/Desktop/codes/wealth-agent/generated_outputs/case_09_nested_inheritance_dividends_output.json"
+    },
+    {
+      "case_id": "10",
+      "case_name": "case_10_international_complexity",
+      "sources_found": 3,
+      "completeness": 0.8571428571428571,
+      "output_file": "/Users/toyosi/Desktop/codes/wealth-agent/generated_outputs/case_10_international_complexity_output.json"
+    },
+    {
+      "case_id": "11",
+      "case_name": "case_11_vague_narrative",
+      "sources_found": 4,
+      "completeness": 0.3333333333333333,
+      "output_file": "/Users/toyosi/Desktop/codes/wealth-agent/generated_outputs/case_11_vague_narrative_output.json"
+    },
+    {
+      "case_id": "12",
+      "case_name": "case_12_divorce_chain",
+      "sources_found": 3,
+      "completeness": 0.8777777777777778,
+      "output_file": "/Users/toyosi/Desktop/codes/wealth-agent/generated_outputs/case_12_divorce_chain_output.json"
+    },
+    {
+      "case_id": "13",
+      "case_name": "case_13_lottery_gift",
+      "sources_found": 3,
+      "completeness": 0.638888888888889,
+      "output_file": "/Users/toyosi/Desktop/codes/wealth-agent/generated_outputs/case_13_lottery_gift_output.json"
+    },
+    {
+      "case_id": "14",
+      "case_name": "case_14_insurance_inheritance",
+      "sources_found": 5,
+      "completeness": 0.6666666666666667,
+      "output_file": "/Users/toyosi/Desktop/codes/wealth-agent/generated_outputs/case_14_insurance_inheritance_output.json"
+    },
+    {
+      "case_id": "15",
+      "case_name": "case_15_business_earnout",
+      "sources_found": 2,
+      "completeness": 0.75,
+      "output_file": "/Users/toyosi/Desktop/codes/wealth-agent/generated_outputs/case_15_business_earnout_output.json"
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "metadata": {
+    "case_id": "07",
+    "case_name": "Employment, Business Sale, Inheritance, Property",
+    "complexity": "complex",
+    "account_holder": {
+      "name": "Sir William Ashworth",
+      "type": "individual"
+    },
+    "total_stated_net_worth": 18000000.0,
+    "currency": "GBP"
+  },
+  "sources_of_wealth": [
+    {
+      "source_type": "employment_income",
+      "source_id": "SOW_001",
+      "description": "Previous employment at Goldman Sachs as Managing Director",
+      "extracted_fields": {
+        "employer_name": "Goldman Sachs",
+        "job_title": "Managing Director in the Investment Banking Division",
+        "employment_start_date": "1985",
+        "employment_end_date": "December 2017",
+        "annual_compensation": "\u00a31,200,000",
+        "country_of_employment": null
+      },
+      "missing_fields": [
+        {
+          "field_name": "country_of_employment",
+          "reason": "Not found in narrative"
+        }
+      ],
+      "completeness_score": 0.8333333333333334
+    },
+    {
+      "source_type": "sale_of_business",
+      "source_id": "SOW_002",
+      "description": "Sale of 40% stake in Ashworth Capital Partners LLP (fintech advisory firm) to a larger wealth management company in September 2022.",
+      "extracted_fields": {
+        "business_name": "Ashworth Capital Partners LLP",
+        "nature_of_business": "Fintech advisory firm",
+        "ownership_percentage_sold": "40%",
+        "sale_date": "September 2022",
+        "sale_proceeds": "\u00a33,200,000",
+        "buyer_identity": "Larger wealth management company",
+        "how_business_originally_acquired": "Co-founded in 2019"
+      },
+      "missing_fields": [],
+      "completeness_score": 1.0
+    },
+    {
+      "source_type": "inheritance",
+      "source_id": "SOW_003",
+      "description": "Inheritance from father, the late Lord Ashworth, in July 2020",
+      "extracted_fields": {
+        "deceased_name": "Lord Ashworth",
+        "relationship_to_deceased": "Father",
+        "date_of_death": "July 2020",
+        "amount_inherited": "\u00a32,100,000",
+        "nature_of_inherited_assets": "Investment portfolios and proceeds from the sale of the family's country estate in Wiltshire",
+        "original_source_of_deceased_wealth": "Family's historical landholdings and his own successful career as a QC"
+      },
+      "missing_fields": [],
+      "completeness_score": 1.0
+    },
+    {
+      "source_type": "sale_of_property",
+      "source_id": "SOW_004",
+      "description": "Sale of former family home in Kensington in March 2021",
+      "extracted_fields": {
+        "property_address": "Kensington",
+        "property_type": "Residential - Primary home",
+        "original_acquisition_method": "Purchased",
+        "original_acquisition_date": "1998",
+        "original_purchase_price": "\u00a31,100,000",
+        "sale_date": "March 2021",
+        "sale_proceeds": "\u00a34,800,000"
+      },
+      "missing_fields": [],
+      "completeness_score": 1.0
+    },
+    {
+      "source_type": "sale_of_property",
+      "source_id": "SOW_005",
+      "description": "Sale of a holiday home in the Cotswolds",
+      "extracted_fields": {
+        "property_address": "Holiday home in the Cotswolds",
+        "property_type": "Residential - Holiday home",
+        "original_acquisition_method": "Purchased",
+        "original_acquisition_date": "2005",
+        "original_purchase_price": "\u00a3650,000",
+        "sale_date": "August 2022",
+        "sale_proceeds": "\u00a31,600,000"
+      },
+      "missing_fields": [],
+      "completeness_score": 1.0
+    },
+    {
+      "source_type": "sale_of_property",
+      "source_id": "SOW_006",
+      "description": "Sale of an apartment in Monaco in January 2023 for \u20ac2.2 million (approx. \u00a31.9 million)",
+      "extracted_fields": {
+        "property_address": "Monaco (apartment)",
+        "property_type": null,
+        "original_acquisition_method": null,
+        "original_acquisition_date": null,
+        "original_purchase_price": null,
+        "sale_date": "January 2023",
+        "sale_proceeds": "\u20ac2.2 million (approximately \u00a31.9 million)"
+      },
+      "missing_fields": [
+        {
+          "field_name": "property_type",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "original_acquisition_method",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "original_acquisition_date",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "original_purchase_price",
+          "reason": "Not found in narrative"
+        }
+      ],
+      "completeness_score": 0.42857142857142855
+    }
+  ],
+  "summary": {
+    "total_sources_identified": 6,
+    "fully_complete_sources": 4,
+    "sources_with_missing_fields": 2,
+    "overall_completeness_score": 0.876984126984127
+  },
+  "recommended_follow_up_questions": [
+    "Regarding your Employment Income: Could you please provide country of employment (e.g., United Kingdom)?",
+    "Regarding your Sale of Property: Could you please provide property type (e.g., Residential - Primary home)?",
+    "Regarding your Sale of Property: Could you please provide original acquisition method (e.g., Purchased)?",
+    "Regarding your Sale of Property: Could you please provide original acquisition date (e.g., Purchased in 2005)?",
+    "Regarding your Sale of Property: Could you please provide original purchase price (e.g., \u00a3350,000)?"
+  ]
+}

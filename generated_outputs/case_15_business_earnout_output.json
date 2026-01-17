@@ -1,0 +1,70 @@
+{
+  "metadata": {
+    "case_id": "15",
+    "case_name": "Business Sale Proceeds",
+    "complexity": "medium",
+    "account_holder": {
+      "name": "Jennifer Clarke",
+      "type": "individual"
+    },
+    "total_stated_net_worth": 2460000.0,
+    "currency": "GBP"
+  },
+  "sources_of_wealth": [
+    {
+      "source_type": "sale_of_business",
+      "source_id": "SOW_001",
+      "description": "Sale of 55% ownership in DataSync Solutions Ltd to TechGiant Inc in July 2022.",
+      "extracted_fields": {
+        "business_name": "DataSync Solutions Ltd",
+        "nature_of_business": "data analytics software company",
+        "ownership_percentage_sold": "55%",
+        "sale_date": "July 2022",
+        "sale_proceeds": "\u00a32,460,000",
+        "buyer_identity": "TechGiant Inc, a US-based technology firm",
+        "how_business_originally_acquired": "Founded in 2011 with personal savings and a loan from parents"
+      },
+      "missing_fields": [],
+      "completeness_score": 1.0
+    },
+    {
+      "source_type": "gift",
+      "source_id": "SOW_002",
+      "description": "\u00a3100,000 loan from parents used to found DataSync Solutions Ltd",
+      "extracted_fields": {
+        "donor_name": "my parents",
+        "relationship_to_donor": "Parents",
+        "gift_date": null,
+        "gift_value": "\u00a3100,000",
+        "donor_source_of_wealth": null,
+        "reason_for_gift": null
+      },
+      "missing_fields": [
+        {
+          "field_name": "gift_date",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "donor_source_of_wealth",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "reason_for_gift",
+          "reason": "Not found in narrative"
+        }
+      ],
+      "completeness_score": 0.5
+    }
+  ],
+  "summary": {
+    "total_sources_identified": 2,
+    "fully_complete_sources": 1,
+    "sources_with_missing_fields": 1,
+    "overall_completeness_score": 0.75
+  },
+  "recommended_follow_up_questions": [
+    "Regarding your Gift: Could you please provide gift date (e.g., December 2022)?",
+    "Regarding your Gift: Could you please provide donor source of wealth (e.g., Donor's pension savings)?",
+    "Regarding your Gift: Could you please provide reason for gift (e.g., Wedding gift)?"
+  ]
+}

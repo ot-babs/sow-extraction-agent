@@ -1,0 +1,150 @@
+{
+  "metadata": {
+    "case_id": "14",
+    "case_name": "Life Insurance + Inheritance + Savings",
+    "complexity": "medium",
+    "account_holder": {
+      "name": "Graham Foster",
+      "type": "individual"
+    },
+    "total_stated_net_worth": 780000.0,
+    "currency": "GBP"
+  },
+  "sources_of_wealth": [
+    {
+      "source_type": "insurance_payout",
+      "source_id": "SOW_001",
+      "description": "Insurance payout of \u00a3400,000 from Legal & General life insurance policy following the death of spouse in August 2022.",
+      "extracted_fields": {
+        "insurance_provider": "Legal & General",
+        "policy_type": "Life insurance",
+        "claim_event_description": "Death of spouse",
+        "payout_date": "August 2022",
+        "payout_amount": "\u00a3400,000"
+      },
+      "missing_fields": [],
+      "completeness_score": 1.0
+    },
+    {
+      "source_type": "inheritance",
+      "source_id": "SOW_002",
+      "description": "Inheritance of \u00a3180,000 in savings and investments from Elizabeth Foster (wife), accumulated through her NHS nursing career.",
+      "extracted_fields": {
+        "deceased_name": "Elizabeth Foster",
+        "relationship_to_deceased": "Wife",
+        "date_of_death": "June 2022",
+        "amount_inherited": "\u00a3180,000",
+        "nature_of_inherited_assets": "Savings and investments",
+        "original_source_of_deceased_wealth": "Accumulated through her career as a Senior Nurse at the NHS, where she had worked for 35 years"
+      },
+      "missing_fields": [],
+      "completeness_score": 1.0
+    },
+    {
+      "source_type": "inheritance",
+      "source_id": "SOW_003",
+      "description": "Retention of full ownership of family home via right of survivorship after wife's death",
+      "extracted_fields": {
+        "deceased_name": "Elizabeth Foster",
+        "relationship_to_deceased": "Wife",
+        "date_of_death": "June 2022",
+        "amount_inherited": null,
+        "nature_of_inherited_assets": "Full ownership of family home (previously jointly owned with right of survivorship)",
+        "original_source_of_deceased_wealth": null
+      },
+      "missing_fields": [
+        {
+          "field_name": "amount_inherited",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "original_source_of_deceased_wealth",
+          "reason": "Not found in narrative"
+        }
+      ],
+      "completeness_score": 0.6666666666666666
+    },
+    {
+      "source_type": "employment_income",
+      "source_id": "SOW_004",
+      "description": "Savings of approximately \u00a3200,000 accumulated from Graham Foster's career as an electrician.",
+      "extracted_fields": {
+        "employer_name": null,
+        "job_title": "Electrician",
+        "employment_start_date": null,
+        "employment_end_date": null,
+        "annual_compensation": null,
+        "country_of_employment": null
+      },
+      "missing_fields": [
+        {
+          "field_name": "employer_name",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "employment_start_date",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "employment_end_date",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "annual_compensation",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "country_of_employment",
+          "reason": "Not found in narrative"
+        }
+      ],
+      "completeness_score": 0.16666666666666666
+    },
+    {
+      "source_type": "employment_income",
+      "source_id": "SOW_005",
+      "description": "Previous employment at NHS as Senior Nurse (Elizabeth Foster)",
+      "extracted_fields": {
+        "employer_name": "NHS",
+        "job_title": "Senior Nurse",
+        "employment_start_date": null,
+        "employment_end_date": null,
+        "annual_compensation": null,
+        "country_of_employment": "United Kingdom"
+      },
+      "missing_fields": [
+        {
+          "field_name": "employment_start_date",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "employment_end_date",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "annual_compensation",
+          "reason": "Not found in narrative"
+        }
+      ],
+      "completeness_score": 0.5
+    }
+  ],
+  "summary": {
+    "total_sources_identified": 5,
+    "fully_complete_sources": 2,
+    "sources_with_missing_fields": 3,
+    "overall_completeness_score": 0.6666666666666667
+  },
+  "recommended_follow_up_questions": [
+    "Regarding your Inheritance: Could you please provide amount inherited (e.g., \u00a3500,000)?",
+    "Regarding your Inheritance: Could you please provide original source of deceased wealth (e.g., Deceased was a successful surgeon)?",
+    "Regarding your Employment Income: Could you please provide employer name (e.g., Barclays PLC)?",
+    "Regarding your Employment Income: Could you please provide employment start date (e.g., March 2015)?",
+    "Regarding your Employment Income: Could you please provide employment end date (e.g., December 2023)?",
+    "Regarding your Employment Income: Could you please provide annual compensation (e.g., \u00a3150,000)?",
+    "Regarding your Employment Income: Could you please provide country of employment (e.g., United Kingdom)?",
+    "Regarding your Employment Income: Could you please provide employment start date (e.g., March 2015)?",
+    "Regarding your Employment Income: Could you please provide employment end date (e.g., December 2023)?",
+    "Regarding your Employment Income: Could you please provide annual compensation (e.g., \u00a3150,000)?"
+  ]
+}

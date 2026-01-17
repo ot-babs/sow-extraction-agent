@@ -1,0 +1,96 @@
+{
+  "metadata": {
+    "case_id": "06",
+    "case_name": "Gift from Business Sale Proceeds",
+    "complexity": "simple",
+    "account_holder": {
+      "name": "Sophie Anderson",
+      "type": "individual"
+    },
+    "total_stated_net_worth": 750000.0,
+    "currency": "GBP"
+  },
+  "sources_of_wealth": [
+    {
+      "source_type": "gift",
+      "source_id": "SOW_001",
+      "description": "Gift of \u00a3750,000 from grandfather Harold Anderson in March 2023",
+      "extracted_fields": {
+        "donor_name": "Harold Anderson (grandfather)",
+        "relationship_to_donor": "Grandfather",
+        "gift_date": "March 2023",
+        "gift_value": "\u00a3750,000",
+        "donor_source_of_wealth": "Sale of his manufacturing business, Anderson Industrial Supplies, in 2003",
+        "reason_for_gift": "Inheritance tax planning and to see recipient benefit"
+      },
+      "missing_fields": [],
+      "completeness_score": 1.0
+    },
+    {
+      "source_type": "sale_of_business",
+      "source_id": "SOW_002",
+      "description": "Sale of Anderson Industrial Supplies by Harold Anderson in 2003",
+      "extracted_fields": {
+        "business_name": "Anderson Industrial Supplies",
+        "nature_of_business": "Manufactured industrial fasteners and supplied major automotive companies",
+        "ownership_percentage_sold": null,
+        "sale_date": "2003",
+        "sale_proceeds": "approximately \u00a34 million",
+        "buyer_identity": null,
+        "how_business_originally_acquired": null
+      },
+      "missing_fields": [
+        {
+          "field_name": "ownership_percentage_sold",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "buyer_identity",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "how_business_originally_acquired",
+          "reason": "Not found in narrative"
+        }
+      ],
+      "completeness_score": 0.5714285714285714
+    },
+    {
+      "source_type": "gift",
+      "source_id": "SOW_003",
+      "description": "Gifts given by Harold Anderson (grandfather) to two grandchildren (cousins) in 2020 and 2021",
+      "extracted_fields": {
+        "donor_name": "Harold Anderson",
+        "relationship_to_donor": "Grandfather",
+        "gift_date": "2020 and 2021",
+        "gift_value": null,
+        "donor_source_of_wealth": "Sale of Anderson Industrial Supplies (manufacturing business) in 2003",
+        "reason_for_gift": null
+      },
+      "missing_fields": [
+        {
+          "field_name": "gift_value",
+          "reason": "Not found in narrative"
+        },
+        {
+          "field_name": "reason_for_gift",
+          "reason": "Not found in narrative"
+        }
+      ],
+      "completeness_score": 0.6666666666666666
+    }
+  ],
+  "summary": {
+    "total_sources_identified": 3,
+    "fully_complete_sources": 1,
+    "sources_with_missing_fields": 2,
+    "overall_completeness_score": 0.746031746031746
+  },
+  "recommended_follow_up_questions": [
+    "Regarding your Sale of Business: Could you please provide ownership percentage sold (e.g., 100%)?",
+    "Regarding your Sale of Business: Could you please provide buyer identity (e.g., Private equity firm)?",
+    "Regarding your Sale of Business: Could you please provide how business originally acquired (e.g., Founded in 1995)?",
+    "Regarding your Gift: Could you please provide gift value (e.g., \u00a3100,000)?",
+    "Regarding your Gift: Could you please provide reason for gift (e.g., Wedding gift)?"
+  ]
+}
