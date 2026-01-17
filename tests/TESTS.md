@@ -112,11 +112,11 @@ def test_source_types_identified(self, case_name, expected_types, ...):
 
 ## Test Requirements (README Compliance)
 
-✅ **Minimum 5 unit tests** covering core extraction logic (68 tests total)
-✅ **Tests runnable via pytest** 
-✅ **Integration with training data**
-✅ **Validates extraction accuracy**
-✅ **Validates completeness scoring**
+- [x] **Minimum 5 unit tests** covering core extraction logic (68 tests total)
+- [x] **Tests runnable via pytest** 
+- [x] **Integration with training data**
+- [x] **Validates extraction accuracy**
+- [x] **Validates completeness scoring**
 
 ## Key Fixtures (conftest.py)
 

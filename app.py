@@ -5,17 +5,18 @@ A web application for extracting Source of Wealth information from
 client narratives using a knowledge-base driven reasoning agent.
 
 Features:
-- Single file upload and extraction
+- Batch file upload and extraction
 - Side-by-side view: Document LEFT, Results RIGHT (table format)
-- Agent reasoning/thinking process displayed
 - Per-field validation against Knowledge Base
 - JSON export functionality
 """
 
 import json
 import logging
+import io
 import streamlit as st
 import pandas as pd
+import mammoth
 from pathlib import Path
 from typing import Optional, Dict, Any, List
 
@@ -30,212 +31,349 @@ logger = logging.getLogger(__name__)
 
 # Page configuration
 st.set_page_config(
-    page_title="SOW Extraction Agent",
-    page_icon="💰",
+    page_title="Source of Wealth Extraction",
+    page_icon=":material/account_balance:",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
 
-# Custom CSS for better styling
+# Professional CSS styling
 st.markdown("""
 <style>
-    /* Main layout */
+    /* Clean professional layout */
     .main .block-container {
-        padding-top: 2rem;
+        padding-top: 1.5rem;
+        padding-bottom: 1rem;
         max-width: 100%;
     }
     
+    /* Header styling */
+    .app-header {
+        background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 100%);
+        color: white;
+        padding: 1.5rem 2rem;
+        border-radius: 12px;
+        margin-bottom: 1.5rem;
+    }
+    
+    .app-header h1 {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 600;
+    }
+    
+    .app-header p {
+        margin: 0.5rem 0 0 0;
+        opacity: 0.9;
+        font-size: 0.95rem;
+    }
+    
     /* Document panel */
-    .document-panel {
-        background-color: #f8f9fa;
-        border-radius: 8px;
-        padding: 15px;
-        height: 100%;
-        border: 1px solid #e9ecef;
+    .document-container {
+        background-color: #ffffff;
+        border-radius: 12px;
+        padding: 1.5rem;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
     }
     
     /* Results panel */
-    .results-panel {
+    .results-container {
         background-color: #ffffff;
-        border-radius: 8px;
-        padding: 15px;
+        border-radius: 12px;
+        padding: 1.5rem;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
     }
     
     /* Source cards */
-    .source-complete {
-        border-left: 4px solid #28a745 !important;
-    }
-    .source-partial {
-        border-left: 4px solid #ffc107 !important;
-    }
-    .source-incomplete {
-        border-left: 4px solid #dc3545 !important;
+    .source-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 600;
     }
     
-    /* Reasoning steps */
-    .reasoning-step {
-        font-family: monospace;
-        font-size: 0.85em;
-        color: #495057;
-        padding: 2px 0;
-    }
-    
-    /* Field table */
-    .field-table {
-        width: 100%;
-    }
-    .field-present {
-        color: #28a745;
-    }
-    .field-missing {
-        color: #dc3545;
-        font-style: italic;
-    }
-    
-    /* Metrics */
-    .metric-card {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        padding: 15px;
+    /* Metrics cards */
+    [data-testid="stMetric"] {
+        background-color: #f8fafc;
+        padding: 1rem;
         border-radius: 8px;
-        text-align: center;
-        margin: 5px 0;
+        border: 1px solid #e5e7eb;
+    }
+    
+    /* Progress bar */
+    .stProgress > div > div {
+        background-color: #10b981;
     }
     
     /* Hide Streamlit branding */
     #MainMenu {visibility: hidden;}
     footer {visibility: hidden;}
+    
+    /* Professional text styling */
+    .section-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    /* Status indicators */
+    .status-complete { color: #10b981; }
+    .status-partial { color: #f59e0b; }
+    .status-incomplete { color: #ef4444; }
+    
+    /* Missing value styling */
+    .missing-value {
+        color: #dc2626 !important;
+        font-style: italic;
+        font-weight: 500;
+    }
+    
+    /* Clean buttons */
+    .stButton > button {
+        border-radius: 8px;
+        font-weight: 500;
+    }
+    
+    /* File uploader */
+    [data-testid="stFileUploader"] {
+        border: 2px dashed #d1d5db;
+        border-radius: 12px;
+        padding: 2rem;
+        background: #fafafa;
+    }
+    
+    /* Tab styling */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 8px;
+    }
+    
+    .stTabs [data-baseweb="tab"] {
+        background-color: #f1f5f9;
+        border-radius: 8px 8px 0 0;
+        padding: 0.5rem 1.5rem;
+    }
+    
+    .stTabs [aria-selected="true"] {
+        background-color: #1e3a5f;
+        color: white;
+    }
 </style>
 """, unsafe_allow_html=True)
 
 
 def init_session_state():
     """Initialize session state variables."""
+    if "uploaded_files" not in st.session_state:
+        st.session_state.uploaded_files = []
+    if "active_file_index" not in st.session_state:
+        st.session_state.active_file_index = 0
     if "extraction_result" not in st.session_state:
         st.session_state.extraction_result = None
     if "narrative_text" not in st.session_state:
         st.session_state.narrative_text = None
     if "show_reasoning" not in st.session_state:
-        st.session_state.show_reasoning = True
+        st.session_state.show_reasoning = False  # Hidden by default for end users
 
 
 def render_header():
     """Render the application header."""
-    col1, col2 = st.columns([3, 1])
-    
-    with col1:
-        st.title("💰 SOW Extraction Agent")
-        st.caption("Extract Source of Wealth information using AI-powered reasoning")
-    
-    with col2:
-        settings = get_settings()
-        if settings.validate_api_key():
-            st.success("✅ API Connected")
-        else:
-            st.error("❌ API Key Missing")
+    st.markdown("""
+    <div class="app-header">
+        <h1>Source of Wealth Extraction</h1>
+        <p>AI-powered extraction and validation of wealth source documentation</p>
+    </div>
+    """, unsafe_allow_html=True)
 
 
 def render_upload_section() -> Optional[str]:
-    """Render the file upload section and return the narrative text."""
-    st.markdown("### 📤 Upload Document")
+    """Render the file upload section with batch support."""
     
-    uploaded_file = st.file_uploader(
-        "Upload SOW Narrative (.docx)",
-        type=["docx"],
-        help="Upload a Word document containing the Source of Wealth narrative",
-        label_visibility="collapsed",
-    )
+    col1, col2, col3 = st.columns([1, 2, 1])
     
-    if uploaded_file:
-        parser = DocumentParser()
-        try:
-            narrative = parser.parse_from_bytes(uploaded_file.getvalue())
-            st.session_state.narrative_text = narrative
+    with col2:
+        st.markdown("#### :material/upload_file: Upload Documents")
+        
+        uploaded_files = st.file_uploader(
+            "Upload SOW Narratives",
+            type=["docx"],
+            accept_multiple_files=True,
+            help="Upload one or more Word documents (.docx) containing Source of Wealth narratives",
+            label_visibility="collapsed",
+        )
+        
+        if uploaded_files:
+            parser = DocumentParser()
             
-            # Extract button
-            if st.button("🚀 Extract with AI Agent", type="primary", use_container_width=True):
-                with st.spinner("🤖 Agent is analyzing and reasoning through the narrative..."):
-                    try:
-                        case_id = Path(uploaded_file.name).stem
-                        result = extract_sow(narrative, case_id)
-                        st.session_state.extraction_result = result
-                        st.success("✅ Extraction complete!")
-                        st.rerun()
-                    except Exception as e:
-                        st.error(f"❌ Extraction failed: {e}")
-                        logger.exception("Extraction error")
+            files_data = []
+            for uploaded_file in uploaded_files:
+                try:
+                    file_bytes = uploaded_file.getvalue()
+                    narrative = parser.parse_from_bytes(file_bytes)
+                    files_data.append({
+                        "name": uploaded_file.name,
+                        "bytes": file_bytes,
+                        "narrative": narrative,
+                        "result": None
+                    })
+                except Exception as e:
+                    st.error(f"Failed to parse {uploaded_file.name}: {e}")
             
-            return narrative
-            
-        except Exception as e:
-            st.error(f"❌ Failed to parse document: {e}")
+            if files_data:
+                st.session_state.uploaded_files = files_data
+                
+                st.info(f":material/folder: {len(files_data)} document(s) ready for processing")
+                
+                if st.button(
+                    ":material/play_arrow: Extract All",
+                    type="primary",
+                    use_container_width=True
+                ):
+                    for i, file_data in enumerate(st.session_state.uploaded_files):
+                        if file_data["result"] is None:
+                            file_name = file_data['name']
+                            
+                            with st.status(
+                                f":material/psychology: Analyzing {file_name}...",
+                                expanded=False
+                            ) as status:
+                                reasoning_steps = []
+                                
+                                def on_step(step: str):
+                                    """Callback to update status with each reasoning step."""
+                                    reasoning_steps.append(step)
+                                    status.update(label=f":material/psychology: {step[:60]}...")
+                                    st.write(f":material/chevron_right: {step}")
+                                
+                                try:
+                                    case_id = Path(file_name).stem
+                                    agent = get_reasoning_agent()
+                                    result = agent.extract(
+                                        file_data["narrative"], 
+                                        case_id,
+                                        on_step=on_step
+                                    )
+                                    
+                                    st.session_state.uploaded_files[i]["result"] = result
+                                    st.session_state.uploaded_files[i]["reasoning_steps"] = reasoning_steps
+                                    
+                                    status.update(
+                                        label=f":material/check_circle: {file_name} — Complete",
+                                        state="complete",
+                                        expanded=False
+                                    )
+                                    
+                                except Exception as e:
+                                    status.update(
+                                        label=f":material/error: {file_name} — Failed",
+                                        state="error"
+                                    )
+                                    st.error(f"Error: {e}")
+                                    logger.exception(f"Extraction error for {file_name}")
+                    
+                    st.rerun()
+                
+                return files_data[0]["narrative"] if files_data else None
     
     return None
 
 
-def render_document_panel(narrative: str):
-    """Render the document preview panel (LEFT side)."""
-    st.markdown("### 📄 Source Document")
+def render_document_panel(narrative: str, document_bytes: Optional[bytes] = None, key_prefix: str = "doc"):
+    """Render the document preview panel."""
+    st.markdown("#### :material/description: Source Document")
     
-    # Document content in a scrollable container
-    st.text_area(
-        "Document Content",
-        narrative,
-        height=600,
-        disabled=True,
+    view_mode = st.radio(
+        "View mode",
+        ["Formatted", "Plain Text"],
+        horizontal=True,
         label_visibility="collapsed",
+        key=f"{key_prefix}_view_mode"
     )
     
-    # Document stats
-    word_count = len(narrative.split())
-    char_count = len(narrative)
-    st.caption(f"📊 {word_count:,} words | {char_count:,} characters")
-
-
-def render_results_panel(result: AgentExtractionResult):
-    """Render the extraction results panel (RIGHT side)."""
-    st.markdown("### 📊 Extraction Results")
+    if view_mode == "Formatted" and document_bytes:
+        try:
+            result = mammoth.convert_to_html(io.BytesIO(document_bytes))
+            html_content = result.value
+            
+            styled_html = f"""
+            <div style="
+                background-color: #ffffff;
+                padding: 1.5rem;
+                border-radius: 8px;
+                border: 1px solid #e5e7eb;
+                max-height: 550px;
+                overflow-y: auto;
+                font-family: 'Georgia', serif;
+                line-height: 1.7;
+                color: #374151;
+            ">
+                {html_content}
+            </div>
+            """
+            st.markdown(styled_html, unsafe_allow_html=True)
+        except Exception as e:
+            st.text_area("Document Content", narrative, height=550, disabled=True, label_visibility="collapsed")
+    else:
+        st.text_area(
+            "Document Content",
+            narrative,
+            height=550,
+            disabled=True,
+            label_visibility="collapsed",
+        )
     
-    # Summary metrics
+    word_count = len(narrative.split())
+    st.caption(f"{word_count:,} words")
+
+
+def render_results_panel(result: AgentExtractionResult, key_prefix: str = "result"):
+    """Render the extraction results panel."""
+    st.markdown("#### :material/analytics: Extraction Results")
+    
     summary = result.calculate_summary()
     
+    # Metrics row
     col1, col2, col3 = st.columns(3)
     with col1:
-        st.metric("Sources Found", summary["total_sources"])
+        st.metric("Sources Identified", summary["total_sources"])
     with col2:
         st.metric("Complete", summary["complete_sources"])
     with col3:
         st.metric("Completeness", f"{summary['overall_completeness']:.0%}")
     
-    # Progress bar
     st.progress(summary["overall_completeness"])
     
     st.divider()
     
-    # Metadata section
-    st.markdown("### 📋 Metadata")
-    
     # Account holder info
+    st.markdown("#### :material/person: Account Holder")
+    
     holder_name = result.account_holder.get('name', 'Unknown')
     holder_type = result.account_holder.get('type', 'individual')
     
-    meta_col1, meta_col2 = st.columns(2)
-    with meta_col1:
-        st.markdown(f"**👤 Account Holder:** {holder_name}")
-        st.caption(f"Type: {holder_type.title()}")
+    col1, col2 = st.columns(2)
+    with col1:
+        st.markdown(f"**{holder_name}**")
+        st.caption(holder_type.title())
     
-    with meta_col2:
+    with col2:
         if result.total_stated_net_worth:
             formatted_worth = f"{result.currency} {result.total_stated_net_worth:,.0f}"
-            st.markdown(f"**💰 Stated Net Worth:** {formatted_worth}")
+            st.markdown(f"**{formatted_worth}**")
+            st.caption("Stated Net Worth")
         else:
-            st.markdown("**💰 Stated Net Worth:** Not specified")
-        st.caption(f"Currency: {result.currency}")
+            st.markdown("**Not specified**")
+            st.caption("Stated Net Worth")
     
     st.divider()
     
-    # Sources as tables
-    st.markdown("### 💰 Sources of Wealth")
+    # Sources
+    st.markdown("#### :material/account_balance_wallet: Wealth Sources")
     
     for source in result.sources:
         render_source_table(source)
@@ -243,80 +381,76 @@ def render_results_panel(result: AgentExtractionResult):
     # Follow-up questions
     if result.follow_up_questions:
         st.divider()
-        st.markdown("### ❓ Recommended Follow-up Questions")
+        st.markdown("#### :material/help: Recommended Follow-up")
         for i, q in enumerate(result.follow_up_questions, 1):
             st.markdown(f"{i}. {q}")
     
-    # Export
     st.divider()
-    render_export_section(result)
+    render_export_section(result, key_prefix=key_prefix)
 
 
 def render_source_table(source):
-    """Render a single source of wealth as a table validated against KB."""
+    """Render a single source of wealth as a table."""
     kb = get_kb()
     
-    # Determine completeness styling
+    # Status icon based on completeness
     if source.completeness_score == 1.0:
-        status_icon = "✅"
-        border_class = "source-complete"
+        status = ":material/check_circle:"
+        status_class = "status-complete"
     elif source.completeness_score >= 0.5:
-        status_icon = "🔶"
-        border_class = "source-partial"
+        status = ":material/warning:"
+        status_class = "status-partial"
     else:
-        status_icon = "⚠️"
-        border_class = "source-incomplete"
+        status = ":material/error:"
+        status_class = "status-incomplete"
     
     display_name = kb.get_display_name(source.source_type)
     field_count = len(kb.get_field_names(source.source_type))
     filled_count = sum(1 for v in source.extracted_fields.values() if v is not None and v != "")
     
-    # Expander for each source
     with st.expander(
-        f"{status_icon} {source.source_id}: {display_name} ({filled_count}/{field_count} fields)",
+        f"{status} {display_name} ({filled_count}/{field_count} fields) — {source.completeness_score:.0%}",
         expanded=True
     ):
         st.caption(source.description)
-        st.caption(f"📚 Validated against Knowledge Base • Completeness: {source.completeness_score:.0%}")
         
-        # Build table data from KB required fields
         required_fields = kb.get_required_fields(source.source_type)
         
         table_data = []
         for field_name, field_def in required_fields.items():
             value = source.extracted_fields.get(field_name)
-            confidence = source.field_confidences.get(field_name, 0.0)
             
             if value is not None and value != "":
-                status = "✓"
+                status_mark = "✓"
                 display_value = str(value)
+                is_missing = False
             else:
-                status = "✗"
-                display_value = "Not stated"
+                status_mark = "✗"
+                display_value = "Missing"
+                is_missing = True
             
             table_data.append({
-                "Status": status,
+                "": status_mark,
                 "Field": field_name.replace("_", " ").title(),
                 "Value": display_value,
-                "Required": field_def.get("description", "")[:50] + "...",
+                "_missing": is_missing
             })
         
-        # Display as DataFrame
         df = pd.DataFrame(table_data)
         
-        # Style the dataframe
         def style_status(val):
             if val == "✓":
-                return "color: #28a745; font-weight: bold"
-            else:
-                return "color: #dc3545; font-weight: bold"
+                return "color: #10b981; font-weight: bold"
+            return "color: #dc2626; font-weight: bold"  # Red for missing
         
         def style_value(val):
-            if val == "Not stated":
-                return "color: #dc3545; font-style: italic"
-            return ""
+            if val == "Missing":
+                return "color: #dc2626; font-style: italic; font-weight: 500"  # Red for missing
+            return "color: #1e293b"
         
-        styled_df = df.style.map(style_status, subset=["Status"]).map(style_value, subset=["Value"])
+        # Hide the _missing helper column
+        display_df = df[["" , "Field", "Value"]]
+        styled_df = display_df.style.map(style_status, subset=[""]).map(style_value, subset=["Value"])
         
         st.dataframe(
             styled_df,
@@ -324,83 +458,53 @@ def render_source_table(source):
             use_container_width=True,
         )
         
-        # Missing fields summary
         if source.missing_fields:
-            st.warning(f"⚠️ {len(source.missing_fields)} required fields missing")
-        
-        # Show reasoning if available and enabled
-        if source.reasoning and st.session_state.show_reasoning:
-            with st.expander("🧠 Agent Reasoning", expanded=False):
-                for step in source.reasoning:
-                    st.markdown(f"<div class='reasoning-step'>{step}</div>", unsafe_allow_html=True)
+            st.caption(f":material/info: {len(source.missing_fields)} required field(s) not found in document")
 
 
-def render_reasoning_panel(result: AgentExtractionResult):
-    """Render the agent's reasoning process."""
-    st.markdown("### 🧠 Agent Reasoning Process")
-    
-    with st.expander("View Agent's Thinking Steps", expanded=False):
-        for step in result.agent_reasoning_summary:
-            if step.startswith("Step"):
-                st.markdown(f"**{step}**")
-            elif step.startswith("  →"):
-                st.success(step)
-            elif "⚠️" in step:
-                st.warning(step)
-            elif "✓" in step:
-                st.success(step)
-            else:
-                st.text(step)
-
-
-def render_export_section(result: AgentExtractionResult):
+def render_export_section(result: AgentExtractionResult, key_prefix: str = "export"):
     """Render the export options."""
-    st.markdown("### 📥 Export")
+    st.markdown("#### :material/download: Export")
+    
+    json_output = result.to_output_json()
+    json_str = json.dumps(json_output, indent=2, default=str)
     
     col1, col2 = st.columns(2)
     
     with col1:
-        # Standard JSON export (README format)
-        json_output = result.to_output_json()
-        json_str = json.dumps(json_output, indent=2, default=str)
-        
         st.download_button(
-            "⬇️ Download JSON",
+            ":material/download: Download JSON",
             json_str,
             file_name=f"{result.case_id}_extraction.json",
             mime="application/json",
-            use_container_width=True,
+            key=f"{key_prefix}_download",
         )
     
     with col2:
-        # View JSON
-        if st.button("👁️ View JSON", use_container_width=True):
+        if st.button(":material/visibility: Preview JSON", key=f"{key_prefix}_preview"):
             st.json(json_output)
 
 
 def render_sidebar():
     """Render sidebar with options."""
     with st.sidebar:
-        st.title("⚙️ Options")
+        st.markdown("### :material/settings: Settings")
         
         st.session_state.show_reasoning = st.checkbox(
-            "Show Agent Reasoning",
-            value=True,
-            help="Display the agent's thinking process for each source"
+            "Developer Mode",
+            value=False,
+            help="Show agent reasoning steps (for debugging)"
         )
         
         st.divider()
         
-        # Knowledge Base info - SOURCE OF TRUTH
-        st.markdown("### 📚 Knowledge Base")
-        st.caption("**Source of Truth** for field requirements")
-        
         kb = get_kb()
-        st.info(f"✓ {len(kb.get_all_sow_types())} SOW types loaded from `sow_requirements.json`")
+        st.markdown("### :material/library_books: Reference")
+        st.caption(f"{len(kb.get_all_sow_types())} wealth source types supported")
         
-        with st.expander("View Required Fields by Type"):
+        with st.expander("View Field Requirements"):
             selected_type = st.selectbox(
-                "Select SOW Type",
+                "Select Type",
                 options=kb.get_all_sow_types(),
                 format_func=lambda x: kb.get_display_name(x),
                 label_visibility="collapsed"
@@ -408,69 +512,90 @@ def render_sidebar():
             
             if selected_type:
                 st.markdown(f"**{kb.get_display_name(selected_type)}**")
-                st.caption(kb.get_description(selected_type))
-                
                 fields = kb.get_required_fields(selected_type)
-                for field_name, field_def in fields.items():
-                    st.markdown(f"• `{field_name}`")
-                    st.caption(f"  {field_def.get('description', '')}")
+                for field_name in fields.keys():
+                    st.markdown(f"• {field_name.replace('_', ' ').title()}")
         
         st.divider()
         
-        # Reset button
-        if st.button("🔄 Reset", use_container_width=True):
+        if st.button(":material/refresh: New Extraction", use_container_width=True):
             st.session_state.extraction_result = None
             st.session_state.narrative_text = None
+            st.session_state.uploaded_files = []
+            st.session_state.active_file_index = 0
             st.rerun()
+
+
+def render_reasoning_panel(result: AgentExtractionResult, reasoning_steps: list = None):
+    """Render the agent's reasoning process."""
+    steps = reasoning_steps or result.agent_reasoning_summary or []
+    
+    if not steps:
+        return
+    
+    with st.expander(":material/psychology: View Agent Reasoning", expanded=False):
+        for i, step in enumerate(steps, 1):
+            st.markdown(f"**Step {i}:** {step}")
 
 
 def main():
     """Main application entry point."""
-    # Initialize
     init_session_state()
-    
-    # Render header
     render_header()
-    
-    # Render sidebar
     render_sidebar()
     
-    # Main content
-    if st.session_state.extraction_result is None:
-        # Upload view
-        render_upload_section()
-        
-        # Show sample preview if narrative loaded but not extracted
-        if st.session_state.narrative_text:
-            with st.expander("📝 Document Preview", expanded=True):
-                st.text_area(
-                    "Preview",
-                    st.session_state.narrative_text[:2000] + 
-                    ("..." if len(st.session_state.narrative_text) > 2000 else ""),
-                    height=200,
-                    disabled=True,
-                    label_visibility="collapsed",
-                )
+    processed_files = [f for f in st.session_state.uploaded_files if f.get("result") is not None]
     
-    else:
-        # Results view - SIDE BY SIDE LAYOUT
+    if processed_files:
+        # Batch results with tabs
+        tab_names = [f":material/description: {Path(f['name']).stem}" for f in processed_files]
+        tabs = st.tabs(tab_names)
+        
+        for i, (tab, file_data) in enumerate(zip(tabs, processed_files)):
+            with tab:
+                result = file_data["result"]
+                narrative = file_data["narrative"]
+                document_bytes = file_data["bytes"]
+                reasoning_steps = file_data.get("reasoning_steps", [])
+                
+                # Always show reasoning panel (collapsed by default)
+                render_reasoning_panel(result, reasoning_steps)
+                
+                doc_col, results_col = st.columns([1, 1.5])
+                
+                with doc_col:
+                    render_document_panel(narrative, document_bytes, key_prefix=f"doc_{i}")
+                
+                with results_col:
+                    render_results_panel(result, key_prefix=f"result_{i}")
+    
+    elif st.session_state.extraction_result is not None:
+        # Single file mode
         result = st.session_state.extraction_result
         narrative = st.session_state.narrative_text
         
-        # Agent reasoning at top
-        if st.session_state.show_reasoning:
-            render_reasoning_panel(result)
+        # Always show reasoning panel (collapsed by default)
+        render_reasoning_panel(result)
         
-        st.divider()
-        
-        # Two-column layout: Document LEFT, Results RIGHT
         doc_col, results_col = st.columns([1, 1.5])
         
         with doc_col:
-            render_document_panel(narrative)
+            render_document_panel(narrative, key_prefix="single")
         
         with results_col:
-            render_results_panel(result)
+            render_results_panel(result, key_prefix="single_result")
+    
+    else:
+        # Upload view
+        render_upload_section()
+        
+        if st.session_state.uploaded_files:
+            with st.expander(":material/preview: Document Previews", expanded=True):
+                for file_data in st.session_state.uploaded_files[:3]:
+                    st.markdown(f"**{file_data['name']}**")
+                    preview_text = file_data["narrative"][:400] + "..."
+                    st.caption(preview_text)
+                    st.divider()
 
 
 if __name__ == "__main__":

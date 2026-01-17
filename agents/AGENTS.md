@@ -2,11 +2,7 @@
 
 ## Overview
 
-The agents package provides a **LangChain-based agentic architecture** for Source of Wealth (SOW) extraction. Instead of a fixed pipeline, this system uses intelligent agents that can:
-
-- **Reason through chain-of-thought** to trace fund origins
-- **Run in parallel** for efficient extraction of multiple sources
-- **Make dynamic decisions** (re-extract, ask follow-ups, resolve chains)
+The agents package provides a **Knowledge-Base Driven Reasoning Agent** for Source of Wealth (SOW) extraction. The system uses the knowledge base as the single source of truth, enabling dynamic adaptation to new SOW types without code changes.
 
 ## Architecture
 
@@ -17,310 +13,213 @@ The agents package provides a **LangChain-based agentic architecture** for Sourc
                                │
                                ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                    ExtractionOrchestrator                       │
-│  • Analyzes narrative to identify sources                       │
-│  • Spawns parallel agents for each source type                  │
-│  • Aggregates results and calculates confidence                 │
+│                    SOWReasoningAgent                            │
+│  • Loads field requirements from Knowledge Base                 │
+│  • Identifies sources in narrative via LLM                      │
+│  • Extracts fields per source using KB schema                   │
+│  • Validates extracted fields against KB                        │
+│  • Calculates completeness scores                               │
+│  • Generates follow-up questions for missing fields             │
 └─────────────────────────────────────────────────────────────────┘
                                │
           ┌────────────────────┼────────────────────┐
           ▼                    ▼                    ▼
 ┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐
-│ EmploymentAgent  │ │ InheritanceAgent │ │   GiftAgent      │
+│  KnowledgeBase   │ │    LLM Client    │ │  Cache Service   │
 │                  │ │                  │ │                  │
-│ Chain-of-thought │ │ Chain-of-thought │ │ Chain-of-thought │
-│ extraction with  │ │ extraction with  │ │ extraction with  │
-│ origin tracing   │ │ origin tracing   │ │ origin tracing   │
+│ sow_requirements │ │   GPT-4.1 API    │ │  File-based      │
+│     .json        │ │   with retry     │ │  response cache  │
 └──────────────────┘ └──────────────────┘ └──────────────────┘
-          │                    │                    │
-          └────────────────────┼────────────────────┘
-                               │
-                               ▼
-                    ┌──────────────────┐
-                    │      Tools       │
-                    │ • resolve_chain  │
-                    │ • follow_up      │
-                    │ • re_extract     │
-                    └──────────────────┘
                                │
                                ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                      ExtractionOutput                           │
-│  • List of SourceOfWealth objects                               │
-│  • Missing fields with reasons                                  │
-│  • Follow-up questions                                          │
-│  • Origin chains (traced backward)                              │
+│                   AgentExtractionResult                         │
+│  • account_holder: Dict with name and type                      │
+│  • sources: List[ExtractedSource]                               │
+│  • follow_up_questions: List[str]                               │
+│  • calculate_summary() -> completeness stats                    │
+│  • to_output_json() -> export format                            │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-## Components
+## Files
 
-### 1. ExtractionOrchestrator (`orchestrator.py`)
+| File | Purpose |
+|------|---------|
+| `reasoning_agent.py` | SOWReasoningAgent - main extraction engine |
+| `state.py` | Agent state management |
+| `tools.py` | Agent tools |
 
-The main coordinator that manages the extraction workflow:
+## SOWReasoningAgent
+
+The primary extraction agent that uses chain-of-thought reasoning with KB-driven prompts.
+
+### Usage
 
 ```python
-from agents import ExtractionOrchestrator
+from agents import get_reasoning_agent, SOWReasoningAgent
 
-orchestrator = ExtractionOrchestrator(
-    max_workers=5,              # Max parallel agents
-    confidence_threshold=0.7,   # Below this, trigger re-extraction
-    completeness_threshold=0.8, # Below this, generate follow-ups
-)
+# Get singleton instance
+agent = get_reasoning_agent()
 
-result = orchestrator.extract(
+# Extract with progress callback
+def on_step(step: str):
+    print(f"Agent: {step}")
+
+result = agent.extract(
     narrative="John is a software engineer at Google earning $200,000...",
-    case_id="CASE_001"
+    case_id="CASE_001",
+    on_step=on_step  # Optional callback for live updates
+)
+
+# Access results
+print(result.account_holder)  # {'name': 'John', 'type': 'individual'}
+print(result.sources)         # List of ExtractedSource objects
+print(result.calculate_summary())  # Completeness statistics
+```
+
+### Extraction Flow
+
+1. **Extract Metadata** - Account holder name, type, net worth, currency
+2. **Identify Sources** - Scan narrative for all SOW types present
+3. **Extract Fields** - For each source, extract fields using KB schema
+4. **Validate** - Check extracted fields against KB requirements
+5. **Calculate Completeness** - Compute per-source and overall scores
+6. **Generate Follow-ups** - Create questions for missing fields
+
+### Constructor
+
+```python
+agent = SOWReasoningAgent(
+    model="gpt-4.1",        # LLM model to use
+    temperature=0.0,        # 0 for deterministic output
+    kb=None                 # Optional: inject KnowledgeBase instance
 )
 ```
 
-**Responsibilities:**
-- Identify sources in narrative
-- Spawn parallel extraction agents
-- Aggregate results into final output
-- Calculate overall confidence
+### Methods
 
-### 2. BaseSOWAgent (`base_agent.py`)
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `extract(narrative, case_id, on_step)` | Main extraction method | `AgentExtractionResult` |
+| `_extract_metadata(narrative)` | Extract account holder info | `dict` |
+| `_identify_sources(narrative)` | Find all SOW types in text | `List[dict]` |
+| `_extract_source(narrative, sow_type, ...)` | Extract single source | `ExtractedSource, List[str]` |
+| `_generate_follow_up_questions(...)` | Create follow-up questions | `List[str]` |
 
-Abstract base class for all SOW type agents:
+## ExtractedSource
+
+Result object for a single source of wealth:
 
 ```python
-from agents import BaseSOWAgent
+@dataclass
+class ExtractedSource:
+    source_type: str           # e.g., "employment_income"
+    source_id: str             # e.g., "SOW_001"
+    description: str           # Brief description
+    extracted_fields: dict     # Field name -> value
+    missing_fields: List[dict] # [{"field_name": "...", "reason": "..."}]
+    completeness_score: float  # 0.0 to 1.0
+    reasoning: List[str]       # Chain-of-thought steps
+```
 
-class CustomAgent(BaseSOWAgent):
-    def get_source_type(self) -> str:
-        return "custom_type"
+## AgentExtractionResult
+
+Complete extraction result:
+
+```python
+@dataclass
+class AgentExtractionResult:
+    case_id: str
+    account_holder: dict       # {"name": "...", "type": "individual|joint"}
+    total_stated_net_worth: Optional[float]
+    currency: str
+    sources: List[ExtractedSource]
+    follow_up_questions: List[str]
+    agent_reasoning_summary: List[str]
     
-    def get_extraction_prompt(self) -> ChatPromptTemplate:
-        # Return chain-of-thought prompt
-        pass
+    def calculate_summary(self) -> dict:
+        """Calculate completeness statistics."""
+        return {
+            "total_sources": len(self.sources),
+            "complete_sources": ...,
+            "incomplete_sources": ...,
+            "overall_completeness": ...
+        }
+    
+    def to_output_json(self) -> dict:
+        """Convert to JSON export format."""
+        ...
 ```
 
-**Features:**
-- Chain-of-thought reasoning template
-- Automatic confidence calculation
-- Missing field identification
-- Follow-up question generation
+## Knowledge Base Integration
 
-### 3. Specialized Agents (`sow_agents.py`)
-
-11 specialized agents, one for each SOW type:
-
-| Agent | Source Type | Special Instructions |
-|-------|-------------|---------------------|
-| `EmploymentIncomeAgent` | employment_income | Look for job titles, salaries, employers |
-| `BusinessIncomeAgent` | business_income | Look for business names, revenue, ownership |
-| `BusinessDividendsAgent` | business_dividends | Look for dividend amounts, shares owned |
-| `SaleOfBusinessAgent` | sale_of_business | Trace original business acquisition |
-| `SaleOfAssetAgent` | sale_of_asset | Trace original asset acquisition |
-| `SaleOfPropertyAgent` | sale_of_property | Trace original property purchase |
-| `InheritanceAgent` | inheritance | **Deep tracing** of deceased's wealth origin |
-| `GiftAgent` | gift | **Deep tracing** of donor's wealth origin |
-| `DivorceSettlementAgent` | divorce_settlement | Trace marital asset origins |
-| `LotteryWinningsAgent` | lottery_winnings | Terminal source (no tracing needed) |
-| `InsurancePayoutAgent` | insurance_payout | Identify triggering event |
-
-### 4. Tools (`tools.py`)
-
-LangChain tools for dynamic agent decisions:
-
-#### `resolve_chain`
-```python
-from agents.tools import resolve_chain
-
-result = resolve_chain.invoke({
-    "source_description": "Inherited business from father",
-    "source_type": "inheritance",
-    "narrative": "Full narrative text..."
-})
-# Returns: chain of ownership, terminal source, gaps
-```
-
-#### `generate_followup_questions`
-```python
-from agents.tools import generate_followup_questions
-
-questions = generate_followup_questions.invoke({
-    "source_type": "inheritance",
-    "missing_fields": ["deceased_occupation", "date_received"],
-    "low_confidence_fields": ["inheritance_amount"],
-    "context": "Inherited from father"
-})
-# Returns: ["What was your father's occupation?", ...]
-```
-
-#### `re_extract_with_focus`
-```python
-from agents.tools import re_extract_with_focus
-
-improved = re_extract_with_focus.invoke({
-    "narrative": "...",
-    "source_type": "employment_income",
-    "focus_fields": ["salary_amount", "employer_name"],
-    "previous_extraction": {...}
-})
-# Returns: improved extraction for focus fields
-```
-
-## State Management
-
-### AgentState
-
-State for a single agent's extraction:
+The agent loads SOW type definitions from `knowledge_base/sow_requirements.json`:
 
 ```python
-{
-    "agent_id": "employment_agent_001",
-    "source_type": "employment_income",
-    "narrative": "...",
-    "extracted_source": SourceOfWealth(...),
-    "reasoning_steps": [
-        "Step 1: Identified employment at Google",
-        "Step 2: Traced career progression",
-        "Step 3: Extracted salary of $200,000"
-    ],
-    "origin_trace": [{"level": 1, "source": "Employment", ...}],
-    "confidence_score": 0.85,
-    "needs_reextraction": False,
-    "followup_questions": []
-}
+from models import get_kb
+
+kb = get_kb()
+
+# Agent uses KB to:
+# 1. Get list of valid SOW types
+types = kb.get_all_sow_types()
+
+# 2. Get required fields for prompts
+fields = kb.get_required_fields("employment_income")
+
+# 3. Validate extracted data
+field_names = kb.get_field_names("employment_income")
 ```
 
-### ExtractionState
+## Live Progress Updates
 
-Main orchestrator state:
+The agent supports real-time progress updates via the `on_step` callback:
 
 ```python
-{
-    "case_id": "CASE_001",
-    "narrative": "...",
-    "identified_sources": [{"type": "employment_income", ...}],
-    "agent_states": [...],
-    "completed_extractions": [...],
-    "final_output": ExtractionOutput(...),
-    "overall_confidence": 0.82,
-    "all_followup_questions": [...],
-    "errors": []
-}
+# In Streamlit
+with st.status("Extracting...") as status:
+    def update_status(step: str):
+        status.update(label=step)
+        st.write(step)
+    
+    result = agent.extract(narrative, case_id, on_step=update_status)
 ```
 
-## Chain-of-Thought Reasoning
-
-Every agent uses chain-of-thought prompting to:
-
-1. **Identify the source** - Describe in one sentence
-2. **Trace the origin** - Walk backward through the chain
-3. **Extract each field** - Quote evidence, rate confidence
-4. **Identify gaps** - Note missing information
-
-Example output:
-```json
-{
-  "reasoning_chain": [
-    "Step 1: This is an inheritance from John's father, Michael.",
-    "Step 2: Tracing backward - Michael was a founder of TechCorp which he sold in 2015 for $5M. The original business was started in 1990 with personal savings from his engineering career.",
-    "Step 3: Extracted fields - inheritance_amount: $2.5M (high confidence), relationship: father (high confidence), date: 2020 (medium confidence)"
-  ],
-  "origin_trace": [
-    {"level": 1, "holder": "John", "source_type": "inheritance", "description": "Inherited from father"},
-    {"level": 2, "holder": "Michael", "source_type": "sale_of_business", "description": "Sold TechCorp for $5M"},
-    {"level": 3, "holder": "Michael", "source_type": "employment_income", "description": "Engineering career savings used to start TechCorp"}
-  ]
-}
-```
-
-## Usage Examples
-
-### Basic Extraction
-
-```python
-from agents import ExtractionOrchestrator
-
-orchestrator = ExtractionOrchestrator()
-
-result = orchestrator.extract("""
-    John Smith is a partner at Goldman Sachs, earning $500,000 annually.
-    He also inherited $2 million from his father in 2020, who made his
-    fortune through real estate investments in New York in the 1980s.
-""")
-
-print(f"Found {len(result.sources)} sources")
-for source in result.sources:
-    print(f"- {source.source_type}: {source.description}")
-    if source.origin_chain:
-        print(f"  Origin chain: {len(source.origin_chain)} levels traced")
-```
-
-### Using Individual Agents
-
-```python
-from agents import EmploymentIncomeAgent, InheritanceAgent
-
-# For a known source type
-emp_agent = EmploymentIncomeAgent()
-result = emp_agent.extract(
-    narrative="John is a VP at Microsoft earning $300k...",
-    source_id="SOW_001"
-)
-
-print(f"Completeness: {result.completeness_score}")
-print(f"Reasoning: {result.reasoning_chain}")
-```
-
-### Using Tools Directly
-
-```python
-from agents.tools import resolve_chain, generate_followup_questions
-
-# Trace an inheritance chain
-chain_result = resolve_chain.invoke({
-    "source_description": "Inherited family business",
-    "source_type": "inheritance",
-    "narrative": "..."
-})
-
-# Generate follow-up questions
-questions = generate_followup_questions.invoke({
-    "source_type": "inheritance",
-    "missing_fields": ["deceased_occupation"],
-    "low_confidence_fields": [],
-    "context": "Inherited from grandmother"
-})
-```
-
-## Configuration
-
-The agents use settings from `config/settings.py`:
-
-```python
-# .env file
-OPENAI_API_KEY=sk-...
-OPENAI_MODEL=gpt-4o-mini  # or gpt-4, gpt-4-turbo
-```
-
-Override model per-agent:
-
-```python
-agent = EmploymentIncomeAgent(
-    model="gpt-4-turbo",
-    temperature=0.0
-)
-```
+Steps reported:
+1. "Step 1: Extracting metadata..."
+2. "Step 2: Scanning narrative for sources of wealth..."
+3. "Step 3: Extracting fields for each source..."
+4. "Step 4: Compiling extraction results..."
 
 ## Testing
 
-```bash
-# Run agent tests
-pytest tests/test_agents.py -v
+The agent is tested against all training data cases:
 
-# Run with coverage
-pytest tests/test_agents.py --cov=agents
+```bash
+# Run agent tests (26 tests)
+pytest tests/test_reasoning_agent.py -v
+
+# Test specific functionality
+pytest tests/test_reasoning_agent.py::TestSourceIdentification -v
 ```
 
-## Best Practices
+### Test Coverage
 
-1. **Always use the orchestrator** for full narratives - it handles source identification
-2. **Use individual agents** when you know the exact source type
-3. **Check `needs_followup`** on results to see if more info is needed
-4. **Review `origin_trace`** for inheritance/gift sources
-5. **Monitor `confidence_scores`** per field for quality assessment
+| Test Class | Tests | Coverage |
+|------------|-------|----------|
+| TestKnowledgeBase | 3 | KB loading, field validation |
+| TestMetadataExtraction | 4 | Account holder, net worth |
+| TestSourceIdentification | 5 | Source type detection |
+| TestFieldExtraction | 2 | Per-field extraction |
+| TestCompletenessScoring | 3 | Score calculation |
+| TestOutputSchema | 1 | JSON export format |
+| TestTrainingDataIntegration | 6 | Full case validation |
+| TestFollowUpQuestions | 2 | Question generation |
+
+## Related Documentation
+
+- [SOLUTION_README.md](../SOLUTION_README.md) - Solution overview
+- [models/MODELS.md](../models/MODELS.md) - Data models including kb_models.py
+- [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) - System architecture
+- [docs/KNOWLEDGE_BASE_INTEGRATION.md](../docs/KNOWLEDGE_BASE_INTEGRATION.md) - KB details

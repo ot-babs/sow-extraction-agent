@@ -2,9 +2,9 @@
 Agent Tools.
 
 These are the tools available to agents for decision-making:
-- chain_resolver: Trace the origin of funds through inheritance/gift chains
-- follow_up_generator: Generate clarifying questions
-- re_extractor: Re-extract with different prompts for low-confidence results
+- resolve_chain: Trace the origin of funds through inheritance/gift chains
+- generate_follow_up_questions: Generate clarifying questions for missing info
+- re_extract_with_focus: Re-extract with focus on specific fields
 """
 
 import logging

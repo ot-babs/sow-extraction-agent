@@ -155,16 +155,16 @@ def format_confidence_badge(
         try:
             level = ConfidenceLevel(level)
         except ValueError:
-            return f"❓ {level}"
+            return f"[{level}]"
     
     badges = {
-        ConfidenceLevel.HIGH: "✅ High",
-        ConfidenceLevel.MEDIUM: "🔶 Medium",
-        ConfidenceLevel.LOW: "⚠️ Low",
-        ConfidenceLevel.UNCERTAIN: "❓ Uncertain",
+        ConfidenceLevel.HIGH: "[High]",
+        ConfidenceLevel.MEDIUM: "[Medium]",
+        ConfidenceLevel.LOW: "[Low]",
+        ConfidenceLevel.UNCERTAIN: "[Uncertain]",
     }
     
-    badge = badges.get(level, f"❓ {level}")
+    badge = badges.get(level, f"[{level}]")
     
     if score is not None:
         badge += f" ({score:.0%})"

@@ -1,33 +1,28 @@
 # Component Diagrams
 
-This directory contains detailed Excalidraw diagrams for each major component of the SOW Extraction Agent.
+This directory contains Excalidraw diagrams for the SOW Extraction Agent architecture.
+
+**Note:** These diagrams were created for the original pipeline architecture. The current system uses a **Knowledge-Base Driven Reasoning Agent**. For up-to-date architecture diagrams, see [ARCHITECTURE.md](../ARCHITECTURE.md) which contains Mermaid diagrams.
 
 ## Available Diagrams
 
 ### 1. extraction_pipeline.excalidraw
-**Purpose:** Detailed flow of the extraction pipeline from document upload to final output.
+**Purpose:** Document processing and extraction flow.
 
 **Shows:**
 - Document parsing steps
 - LLM interaction points
 - Field extraction process
-- Chain resolution logic
-- Confidence scoring calculation
 - Output validation
 
-**Related Code:**
-- [extractor/sow_extractor.py](../../extractor/sow_extractor.py)
-- [extractor/field_extractor.py](../../extractor/field_extractor.py)
-- [extractor/chain_resolver.py](../../extractor/chain_resolver.py)
-
-**Related Tests:**
-- [tests/test_sow_extractor.py](../../tests/test_sow_extractor.py)
-- Training cases: case_01, case_05, case_09
+**Current Implementation:**
+- [agents/reasoning_agent.py](../../agents/reasoning_agent.py) - SOWReasoningAgent
+- [extractor/document_parser.py](../../extractor/document_parser.py) - Document parsing
 
 ---
 
 ### 2. llm_interaction.excalidraw
-**Purpose:** Details of LLM client architecture and interaction patterns.
+**Purpose:** LLM client architecture and interaction patterns.
 
 **Shows:**
 - Request/response flow
@@ -36,12 +31,9 @@ This directory contains detailed Excalidraw diagrams for each major component of
 - Response parsing
 - Error handling
 
-**Related Code:**
+**Current Implementation:**
 - [services/llm_client.py](../../services/llm_client.py)
 - [services/cache_service.py](../../services/cache_service.py)
-
-**Related Tests:**
-- [tests/test_llm_client.py](../../tests/test_llm_client.py)
 
 ---
 
@@ -49,36 +41,27 @@ This directory contains detailed Excalidraw diagrams for each major component of
 **Purpose:** Cache implementation details and flow.
 
 **Shows:**
-- Cache key generation
-- File-based storage structure
+- Cache key generation (MD5 hash)
+- File-based storage structure (.cache/)
 - TTL management
 - Cache hit/miss flow
-- Cleanup process
 
-**Related Code:**
+**Current Implementation:**
 - [services/cache_service.py](../../services/cache_service.py)
-
-**Related Tests:**
-- [tests/test_llm_client.py](../../tests/test_llm_client.py) (caching tests)
 
 ---
 
 ### 4. confidence_scoring.excalidraw
-**Purpose:** Confidence scoring algorithm and decision tree.
+**Purpose:** Completeness scoring approach.
 
 **Shows:**
-- Per-field confidence calculation
-- High/medium/low thresholds
-- Completeness score formula
+- Per-source completeness calculation
 - Missing field identification
+- Thresholds for complete/partial/incomplete
 
-**Related Code:**
-- [extractor/field_extractor.py](../../extractor/field_extractor.py)
-- [models/confidence.py](../../models/confidence.py)
-
-**Related Tests:**
-- [tests/test_field_extractor.py](../../tests/test_field_extractor.py)
-- Training cases: case_01 (high confidence), case_11 (low confidence)
+**Current Implementation:**
+- [models/kb_models.py](../../models/kb_models.py) - ExtractedSource.completeness_score
+- Calculation: `filled_fields / total_required_fields`
 
 ---
 
@@ -89,36 +72,34 @@ This directory contains detailed Excalidraw diagrams for each major component of
 - Chain link identification
 - Recursive tracing logic
 - Ultimate source determination
-- Multi-generational handling
 
-**Related Code:**
-- [extractor/chain_resolver.py](../../extractor/chain_resolver.py)
+**Note:** Chain resolution is now handled by the reasoning agent's chain-of-thought prompting rather than a separate module.
 
-**Related Tests:**
-- [tests/test_chain_resolver.py](../../tests/test_chain_resolver.py)
-- Training cases: case_06 (gift chain), case_09 (inheritance chain)
+**Current Implementation:**
+- [agents/reasoning_agent.py](../../agents/reasoning_agent.py) - SOWReasoningAgent
 
 ---
 
-## How to Use These Diagrams
+## How to View Diagrams
 
-### 1. View Online
-Visit [Excalidraw](https://excalidraw.com) and open the .excalidraw files.
+### Option 1: Excalidraw Online
+1. Visit [Excalidraw](https://excalidraw.com)
+2. File > Open > Select .excalidraw file
 
-### 2. VS Code Extension
-Install the [Excalidraw VS Code extension](https://marketplace.visualstudio.com/items?itemName=pomdtr.excalidraw-editor) to view and edit diagrams directly in VS Code.
+### Option 2: VS Code Extension
+Install [Excalidraw VS Code extension](https://marketplace.visualstudio.com/items?itemName=pomdtr.excalidraw-editor)
 
-### 3. Export as PNG/SVG
-Open in Excalidraw and export for documentation purposes.
+### Option 3: Export
+Open in Excalidraw and export as PNG/SVG for documentation.
 
 ## Diagram Conventions
 
 ### Colors
 - **Blue (#a5d8ff):** User-facing components (UI)
-- **Green (#b2f2bb):** Core logic components (extractors)
+- **Green (#b2f2bb):** Core logic (agents, extraction)
 - **Yellow (#ffec99):** External services (OpenAI, cache)
 - **Purple (#e5dbff):** Data models
-- **Orange (#ffc9c9):** Error handling/validation
+- **Orange (#ffc9c9):** Error handling
 
 ### Shapes
 - **Rectangle:** Component/module
@@ -128,41 +109,23 @@ Open in Excalidraw and export for documentation purposes.
 - **Dashed line:** Optional/conditional flow
 
 ### Annotations
-- **📝:** Note/documentation
-- **⚠️:** Important consideration
-- **🔄:** Loop/iteration
-- **❌:** Error path
-- **✅:** Success path
+- **[Note]:** Documentation
+- **[Warning]:** Important consideration
+- **[Loop]:** Loop/iteration
+- **[Error]:** Error path
+- **[Success]:** Success path
 
-## Maintenance
+## Up-to-Date Architecture
 
-### When to Update Diagrams
+For current system architecture with Mermaid diagrams, see:
 
-1. **Architecture changes:** New components or major refactoring
-2. **Flow modifications:** Changes to extraction pipeline
-3. **Integration updates:** New external services
-4. **Algorithm changes:** Confidence scoring, chain resolution
-
-### Update Checklist
-
-- [ ] Update relevant .excalidraw file
-- [ ] Update this README if new diagram added
-- [ ] Update ARCHITECTURE.md references
-- [ ] Export PNG/SVG for documentation
-- [ ] Link to related code changes
-
-## Examples from Training Cases
-
-Each diagram includes annotations linking to specific test cases:
-
-- **Simple Flow:** case_01 (employment only)
-- **Complex Flow:** case_07 (multiple sources, HNW)
-- **Chain Example:** case_06 (multi-generational gift)
-- **Edge Case:** case_11 (vague narrative, low confidence)
+- [ARCHITECTURE.md](../ARCHITECTURE.md) - System architecture
+- [SOLUTION_README.md](../../SOLUTION_README.md) - Solution overview
+- [agents/AGENTS.md](../../agents/AGENTS.md) - Agent documentation
 
 ## Related Documentation
 
-- [../ARCHITECTURE.md](../ARCHITECTURE.md) - Main architecture document
-- [../../extractor/EXTRACTOR.md](../../extractor/EXTRACTOR.md) - Extraction components
+- [../ARCHITECTURE.md](../ARCHITECTURE.md) - Main architecture (Mermaid)
+- [../../agents/AGENTS.md](../../agents/AGENTS.md) - Reasoning agent
+- [../../models/MODELS.md](../../models/MODELS.md) - Data models
 - [../../services/SERVICES.md](../../services/SERVICES.md) - Service layer
-- [../../tests/TESTS.md](../../tests/TESTS.md) - Test mapping to diagrams

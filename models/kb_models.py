@@ -437,6 +437,16 @@ class AgentExtractionResult(BaseModel):
     """
     case_id: str = Field(description="Case identifier")
     
+    case_name: Optional[str] = Field(
+        default=None,
+        description="Human-readable case name/description"
+    )
+    
+    complexity: Optional[str] = Field(
+        default=None,
+        description="Case complexity level (simple, medium, complex, edge)"
+    )
+    
     account_holder: Dict[str, Any] = Field(
         default_factory=lambda: {"name": "Unknown", "type": "individual"},
         description="Account holder information"
@@ -496,13 +506,24 @@ class AgentExtractionResult(BaseModel):
         """Convert to the expected output JSON format from README."""
         summary = self.calculate_summary()
         
+        # Build metadata with optional fields
+        metadata: Dict[str, Any] = {
+            "case_id": self.case_id,
+        }
+        
+        # Add case_name and complexity if available
+        if self.case_name:
+            metadata["case_name"] = self.case_name
+        if self.complexity:
+            metadata["complexity"] = self.complexity
+            
+        # Add remaining required fields
+        metadata["account_holder"] = self.account_holder
+        metadata["total_stated_net_worth"] = self.total_stated_net_worth
+        metadata["currency"] = self.currency
+        
         return {
-            "metadata": {
-                "case_id": self.case_id,
-                "account_holder": self.account_holder,
-                "total_stated_net_worth": self.total_stated_net_worth,
-                "currency": self.currency,
-            },
+            "metadata": metadata,
             "sources_of_wealth": [
                 {
                     "source_type": s.source_type,

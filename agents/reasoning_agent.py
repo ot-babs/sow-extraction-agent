@@ -14,7 +14,7 @@ Key Features:
 import json
 import logging
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
@@ -71,7 +71,8 @@ class SOWReasoningAgent:
     def extract(
         self,
         narrative: str,
-        case_id: str = "UNKNOWN"
+        case_id: str = "UNKNOWN",
+        on_step: Optional[Callable[[str], None]] = None
     ) -> AgentExtractionResult:
         """
         Extract all sources of wealth from a narrative.
@@ -79,6 +80,7 @@ class SOWReasoningAgent:
         Args:
             narrative: The client's SOW narrative text
             case_id: Identifier for this case
+            on_step: Optional callback function called with each reasoning step
             
         Returns:
             AgentExtractionResult with all extracted sources and reasoning
@@ -87,26 +89,34 @@ class SOWReasoningAgent:
         
         reasoning_steps = []
         
-        # Step 1: Extract metadata (account holder, net worth, currency)
-        reasoning_steps.append("Step 1: Extracting metadata...")
+        def add_step(step: str):
+            """Add a reasoning step and notify callback."""
+            reasoning_steps.append(step)
+            if on_step:
+                on_step(step)
+        
+        # Step 1: Extract metadata (account holder, net worth, currency, case_name, complexity)
+        add_step("Step 1: Extracting metadata...")
         metadata = self._extract_metadata(narrative)
         account_holder = metadata.get("account_holder", {"name": "Unknown", "type": "individual"})
         total_net_worth = metadata.get("total_stated_net_worth")
         currency = metadata.get("currency", "GBP")
-        reasoning_steps.append(f"  → Account holder: {account_holder.get('name', 'Unknown')}")
+        case_name = metadata.get("case_name")
+        complexity = metadata.get("complexity")
+        add_step(f"  → Account holder: {account_holder.get('name', 'Unknown')}")
         if total_net_worth:
-            reasoning_steps.append(f"  → Stated net worth: {currency} {total_net_worth:,}")
+            add_step(f"  → Stated net worth: {currency} {total_net_worth:,}")
         
         # Step 2: Identify all sources of wealth in the narrative
-        reasoning_steps.append("Step 2: Scanning narrative for sources of wealth...")
+        add_step("Step 2: Scanning narrative for sources of wealth...")
         identified_sources = self._identify_sources(narrative)
-        reasoning_steps.append(f"  → Identified {len(identified_sources)} potential sources")
+        add_step(f"  → Identified {len(identified_sources)} potential sources")
         
         for src in identified_sources:
-            reasoning_steps.append(f"    • {src['type']}: {src.get('description', 'No description')}")
+            add_step(f"    • {src['type']}: {src.get('description', 'No description')}")
         
         # Step 3: Extract each source using KB requirements
-        reasoning_steps.append("Step 3: Extracting fields for each source using Knowledge Base requirements...")
+        add_step("Step 3: Extracting fields for each source using Knowledge Base requirements...")
         
         extracted_sources = []
         all_follow_up_questions = []
@@ -116,10 +126,10 @@ class SOWReasoningAgent:
             sow_type = source_info.get("type", "")
             
             if sow_type not in self.kb.get_all_sow_types():
-                reasoning_steps.append(f"  ⚠️ Unknown SOW type '{sow_type}', skipping")
+                add_step(f"  [Warning] Unknown SOW type '{sow_type}', skipping")
                 continue
             
-            reasoning_steps.append(f"  Extracting {source_id} ({sow_type})...")
+            add_step(f"  Extracting {source_id} ({sow_type})...")
             
             # Extract this source with reasoning
             source_result, source_reasoning = self._extract_source(
@@ -129,7 +139,8 @@ class SOWReasoningAgent:
                 context=source_info.get("segment", "")
             )
             
-            reasoning_steps.extend([f"    {r}" for r in source_reasoning])
+            for r in source_reasoning:
+                add_step(f"    {r}")
             
             extracted_sources.append(source_result)
             
@@ -142,10 +153,12 @@ class SOWReasoningAgent:
                 all_follow_up_questions.extend(questions)
         
         # Step 4: Compile final result
-        reasoning_steps.append("Step 4: Compiling extraction results...")
+        add_step("Step 4: Compiling extraction results...")
         
         result = AgentExtractionResult(
             case_id=case_id,
+            case_name=case_name,
+            complexity=complexity,
             account_holder=account_holder,
             total_stated_net_worth=total_net_worth,
             currency=currency,
@@ -156,7 +169,7 @@ class SOWReasoningAgent:
         
         # Calculate summary
         summary = result.calculate_summary()
-        reasoning_steps.append(
+        add_step(
             f"  → Complete: {summary['total_sources']} sources, "
             f"{summary['overall_completeness']:.0%} overall completeness"
         )
@@ -177,6 +190,8 @@ Extract the following information:
 1. Account holder name and type (individual or joint)
 2. Total stated net worth or wealth amount
 3. Currency (default to GBP if UK-based)
+4. A brief descriptive case name summarizing the key sources
+5. Complexity level based on the sources
 
 ## HOW TO DETERMINE NET WORTH
 Look for ANY of these indicators (in priority order):
@@ -187,6 +202,12 @@ Look for ANY of these indicators (in priority order):
 
 The goal is to capture the TOTAL VALUE being declared or deposited.
 
+## COMPLEXITY LEVELS
+- "simple": 1-2 straightforward sources (e.g., just employment, or employment + property sale)
+- "medium": 2-3 sources with some complexity (e.g., inheritance with partial info, business + dividends)
+- "complex": 4+ sources or nested chains (e.g., inherited business generating dividends)
+- "edge": Unusual scenarios, vague narratives, or complex chains (e.g., divorce → property → sale)
+
 ## OUTPUT (JSON only)
 ```json
 {{
@@ -195,7 +216,9 @@ The goal is to capture the TOTAL VALUE being declared or deposited.
     "type": "individual or joint"
   }},
   "total_stated_net_worth": null or number (e.g., 1800000 for £1.8M),
-  "currency": "GBP or other currency code"
+  "currency": "GBP or other currency code",
+  "case_name": "Brief descriptive name (e.g., 'Employment + Property Sale', 'HNW Multiple Sources')",
+  "complexity": "simple, medium, complex, or edge"
 }}
 ```
 
@@ -203,7 +226,8 @@ IMPORTANT:
 - For net worth, extract as a NUMBER without currency symbols (e.g., 1450000 not "£1,450,000")
 - If stated as "£1.8 million", convert to 1800000
 - If stated as "£1,450,000", convert to 1450000
-- If no amount can be determined, use null""")
+- If no amount can be determined, use null
+- case_name should be short and descriptive (2-5 words)""")
         
         chain = prompt | self.llm
         response = chain.invoke({"narrative": narrative})
@@ -224,7 +248,9 @@ IMPORTANT:
         return {
             "account_holder": {"name": "Unknown", "type": "individual"},
             "total_stated_net_worth": None,
-            "currency": "GBP"
+            "currency": "GBP",
+            "case_name": None,
+            "complexity": None
         }
     
     def _identify_sources(self, narrative: str) -> List[Dict[str, str]]:
@@ -399,7 +425,7 @@ IMPORTANT:
         except Exception as e:
             logger.error(f"Failed to parse extraction: {e}")
             raw_extraction = {}
-            reasoning.append(f"⚠️ Parse error: {e}")
+            reasoning.append(f"[Error] Parse error: {e}")
         
         # Validate against KB
         extracted_source = ExtractedSource.from_kb_extraction(
@@ -412,7 +438,7 @@ IMPORTANT:
         # Add validation reasoning
         if extracted_source.missing_fields:
             missing_names = [mf["field_name"] for mf in extracted_source.missing_fields]
-            reasoning.append(f"⚠️ Missing {len(missing_names)} fields: {', '.join(missing_names[:3])}...")
+            reasoning.append(f"[Warning] Missing {len(missing_names)} fields: {', '.join(missing_names[:3])}...")
         else:
             reasoning.append("✓ All required fields extracted")
         
