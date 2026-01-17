@@ -95,12 +95,14 @@ class SOWReasoningAgent:
             if on_step:
                 on_step(step)
         
-        # Step 1: Extract metadata (account holder, net worth, currency)
+        # Step 1: Extract metadata (account holder, net worth, currency, case_name, complexity)
         add_step("Step 1: Extracting metadata...")
         metadata = self._extract_metadata(narrative)
         account_holder = metadata.get("account_holder", {"name": "Unknown", "type": "individual"})
         total_net_worth = metadata.get("total_stated_net_worth")
         currency = metadata.get("currency", "GBP")
+        case_name = metadata.get("case_name")
+        complexity = metadata.get("complexity")
         add_step(f"  → Account holder: {account_holder.get('name', 'Unknown')}")
         if total_net_worth:
             add_step(f"  → Stated net worth: {currency} {total_net_worth:,}")
@@ -155,6 +157,8 @@ class SOWReasoningAgent:
         
         result = AgentExtractionResult(
             case_id=case_id,
+            case_name=case_name,
+            complexity=complexity,
             account_holder=account_holder,
             total_stated_net_worth=total_net_worth,
             currency=currency,
@@ -186,6 +190,8 @@ Extract the following information:
 1. Account holder name and type (individual or joint)
 2. Total stated net worth or wealth amount
 3. Currency (default to GBP if UK-based)
+4. A brief descriptive case name summarizing the key sources
+5. Complexity level based on the sources
 
 ## HOW TO DETERMINE NET WORTH
 Look for ANY of these indicators (in priority order):
@@ -196,6 +202,12 @@ Look for ANY of these indicators (in priority order):
 
 The goal is to capture the TOTAL VALUE being declared or deposited.
 
+## COMPLEXITY LEVELS
+- "simple": 1-2 straightforward sources (e.g., just employment, or employment + property sale)
+- "medium": 2-3 sources with some complexity (e.g., inheritance with partial info, business + dividends)
+- "complex": 4+ sources or nested chains (e.g., inherited business generating dividends)
+- "edge": Unusual scenarios, vague narratives, or complex chains (e.g., divorce → property → sale)
+
 ## OUTPUT (JSON only)
 ```json
 {{
@@ -204,7 +216,9 @@ The goal is to capture the TOTAL VALUE being declared or deposited.
     "type": "individual or joint"
   }},
   "total_stated_net_worth": null or number (e.g., 1800000 for £1.8M),
-  "currency": "GBP or other currency code"
+  "currency": "GBP or other currency code",
+  "case_name": "Brief descriptive name (e.g., 'Employment + Property Sale', 'HNW Multiple Sources')",
+  "complexity": "simple, medium, complex, or edge"
 }}
 ```
 
@@ -212,7 +226,8 @@ IMPORTANT:
 - For net worth, extract as a NUMBER without currency symbols (e.g., 1450000 not "£1,450,000")
 - If stated as "£1.8 million", convert to 1800000
 - If stated as "£1,450,000", convert to 1450000
-- If no amount can be determined, use null""")
+- If no amount can be determined, use null
+- case_name should be short and descriptive (2-5 words)""")
         
         chain = prompt | self.llm
         response = chain.invoke({"narrative": narrative})
@@ -233,7 +248,9 @@ IMPORTANT:
         return {
             "account_holder": {"name": "Unknown", "type": "individual"},
             "total_stated_net_worth": None,
-            "currency": "GBP"
+            "currency": "GBP",
+            "case_name": None,
+            "complexity": None
         }
     
     def _identify_sources(self, narrative: str) -> List[Dict[str, str]]:
